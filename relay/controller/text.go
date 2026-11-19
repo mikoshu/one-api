@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/songquanpeng/one-api/common"
 	"github.com/songquanpeng/one-api/common/config"
 	"github.com/songquanpeng/one-api/common/logger"
 	"github.com/songquanpeng/one-api/relay"
@@ -18,13 +20,14 @@ import (
 	"github.com/songquanpeng/one-api/relay/billing"
 	billingratio "github.com/songquanpeng/one-api/relay/billing/ratio"
 	"github.com/songquanpeng/one-api/relay/channeltype"
-	"github.com/songquanpeng/one-api/relay/meta"
+	relaymeta "github.com/songquanpeng/one-api/relay/meta"
 	"github.com/songquanpeng/one-api/relay/model"
+	"github.com/songquanpeng/one-api/relay/relaymode"
 )
 
 func RelayTextHelper(c *gin.Context) *model.ErrorWithStatusCode {
 	ctx := c.Request.Context()
-	meta := meta.GetByContext(c)
+	meta := relaymeta.GetByContext(c)
 	// get & validate textRequest
 	textRequest, err := getAndValidateTextRequest(c, meta.Mode)
 	if err != nil {
@@ -40,16 +43,22 @@ func RelayTextHelper(c *gin.Context) *model.ErrorWithStatusCode {
 	// set system prompt if not empty
 	systemPromptReset := setSystemPrompt(ctx, textRequest, meta.ForcedSystemPrompt)
 	// get model ratio & group ratio
-	modelRatio := billingratio.GetModelRatio(textRequest.Model, meta.ChannelType)
+	modelRatio := getEffectiveModelRatio(meta, textRequest.Model)
+	completionRatio := billingratio.GetCompletionRatio(textRequest.Model, meta.ChannelType)
+	finalModelName := meta.ActualModelName
 	groupRatio := billingratio.GetGroupRatio(meta.Group)
 	ratio := modelRatio * groupRatio
 	// pre-consume quota
 	promptTokens := getPromptTokens(textRequest, meta.Mode)
 	meta.PromptTokens = promptTokens
-	preConsumedQuota, bizErr := preConsumeQuota(ctx, textRequest, promptTokens, ratio, meta)
-	if bizErr != nil {
-		logger.Warnf(ctx, "preConsumeQuota failed: %+v", *bizErr)
-		return bizErr
+	var preConsumedQuota int64
+	if !meta.IsInternalRelay {
+		var bizErr *model.ErrorWithStatusCode
+		preConsumedQuota, bizErr = preConsumeQuota(ctx, textRequest, promptTokens, ratio, meta)
+		if bizErr != nil {
+			logger.Warnf(ctx, "preConsumeQuota failed: %+v", *bizErr)
+			return bizErr
+		}
 	}
 
 	adaptor := relay.GetAdaptor(meta.APIType)
@@ -75,6 +84,33 @@ func RelayTextHelper(c *gin.Context) *model.ErrorWithStatusCode {
 		return RelayErrorHandler(resp)
 	}
 
+	// If the upstream is this one-api instance (self-relay), prefer the final model/channel's pricing.
+	if resp != nil {
+		if headerVal := resp.Header.Get(relaymeta.InternalModelRatioHeader); headerVal != "" {
+			if parsed, parseErr := strconv.ParseFloat(headerVal, 64); parseErr == nil && parsed >= 0 {
+				modelRatio = parsed
+				ratio = modelRatio * groupRatio
+			}
+			resp.Header.Del(relaymeta.InternalModelRatioHeader)
+		}
+		if headerVal := resp.Header.Get(relaymeta.InternalCompletionRatioHeader); headerVal != "" {
+			if parsed, parseErr := strconv.ParseFloat(headerVal, 64); parseErr == nil && parsed >= 0 {
+				completionRatio = parsed
+			}
+			resp.Header.Del(relaymeta.InternalCompletionRatioHeader)
+		}
+		if headerVal := resp.Header.Get(relaymeta.InternalActualModelHeader); headerVal != "" {
+			finalModelName = headerVal
+			resp.Header.Del(relaymeta.InternalActualModelHeader)
+		}
+	}
+
+	if meta.IsInternalRelay {
+		c.Writer.Header().Set(relaymeta.InternalModelRatioHeader, strconv.FormatFloat(modelRatio, 'f', -1, 64))
+		c.Writer.Header().Set(relaymeta.InternalCompletionRatioHeader, strconv.FormatFloat(completionRatio, 'f', -1, 64))
+		c.Writer.Header().Set(relaymeta.InternalActualModelHeader, finalModelName)
+	}
+
 	// do response
 	usage, respErr := adaptor.DoResponse(c, resp, meta)
 	if respErr != nil {
@@ -82,17 +118,37 @@ func RelayTextHelper(c *gin.Context) *model.ErrorWithStatusCode {
 		billing.ReturnPreConsumedQuota(ctx, preConsumedQuota, meta.TokenId)
 		return respErr
 	}
+	if meta.IsInternalRelay {
+		return nil
+	}
 	// post-consume quota
-	go postConsumeQuota(ctx, usage, meta, textRequest, ratio, preConsumedQuota, modelRatio, groupRatio, systemPromptReset)
+	go postConsumeQuota(ctx, usage, meta, textRequest, ratio, preConsumedQuota, modelRatio, groupRatio, completionRatio, finalModelName, systemPromptReset)
 	return nil
 }
 
-func getRequestBody(c *gin.Context, meta *meta.Meta, textRequest *model.GeneralOpenAIRequest, adaptor adaptor.Adaptor) (io.Reader, error) {
+func getRequestBody(c *gin.Context, meta *relaymeta.Meta, textRequest *model.GeneralOpenAIRequest, adaptor adaptor.Adaptor) (io.Reader, error) {
 	if !config.EnforceIncludeUsage &&
 		meta.APIType == apitype.OpenAI &&
 		meta.OriginModelName == meta.ActualModelName &&
 		meta.ChannelType != channeltype.Baichuan &&
 		meta.ForcedSystemPrompt == "" {
+		if meta.Mode == relaymode.ChatCompletions && textRequest.Stream && (textRequest.StreamOptions == nil || !textRequest.StreamOptions.IncludeUsage) {
+			rawBody, err := common.GetRequestBody(c)
+			if err == nil {
+				var rawMap map[string]any
+				if err := json.Unmarshal(rawBody, &rawMap); err == nil {
+					streamOpts, ok := rawMap["stream_options"].(map[string]any)
+					if !ok || streamOpts == nil {
+						streamOpts = make(map[string]any)
+					}
+					streamOpts["include_usage"] = true
+					rawMap["stream_options"] = streamOpts
+					if modifiedBody, err := json.Marshal(rawMap); err == nil {
+						return bytes.NewBuffer(modifiedBody), nil
+					}
+				}
+			}
+		}
 		// no need to convert request for openai
 		return c.Request.Body, nil
 	}

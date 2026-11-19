@@ -34,8 +34,9 @@ type Channel struct {
 	Models             string  `json:"models"`
 	Group              string  `json:"group" gorm:"type:varchar(32);default:'default'"`
 	UsedQuota          int64   `json:"used_quota" gorm:"bigint;default:0"`
-	ModelMapping       *string `json:"model_mapping" gorm:"type:varchar(1024);default:''"`
-	Priority           *int64  `json:"priority" gorm:"bigint;default:0"`
+	ModelMapping       *string  `json:"model_mapping" gorm:"type:varchar(1024);default:''"`
+	ModelRatio         *float64 `json:"model_ratio"`
+	Priority           *int64   `json:"priority" gorm:"bigint;default:0"`
 	Config             string  `json:"config"`
 	SystemPrompt       *string `json:"system_prompt" gorm:"type:text"`
 }
@@ -126,6 +127,9 @@ func (channel *Channel) GetModelMapping() map[string]string {
 
 func (channel *Channel) Insert() error {
 	var err error
+	if channel.ModelRatio != nil && *channel.ModelRatio < 0 {
+		channel.ModelRatio = nil
+	}
 	err = DB.Create(channel).Error
 	if err != nil {
 		return err
@@ -136,6 +140,13 @@ func (channel *Channel) Insert() error {
 
 func (channel *Channel) Update() error {
 	var err error
+	if channel.ModelRatio != nil && *channel.ModelRatio < 0 {
+		err = DB.Model(channel).Update("model_ratio", nil).Error
+		if err != nil {
+			return err
+		}
+		channel.ModelRatio = nil
+	}
 	err = DB.Model(channel).Updates(channel).Error
 	if err != nil {
 		return err

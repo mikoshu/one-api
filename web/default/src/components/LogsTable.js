@@ -483,6 +483,15 @@ const LogsTable = () => {
                 <Table.HeaderCell
                   style={{ cursor: 'pointer' }}
                   onClick={() => {
+                    sortLog('cached_tokens');
+                  }}
+                  width={1}
+                >
+                  缓存
+                </Table.HeaderCell>
+                <Table.HeaderCell
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => {
                     sortLog('completion_tokens');
                   }}
                   width={1}
@@ -559,6 +568,20 @@ const LogsTable = () => {
 
                       <Table.Cell>
                         {log.prompt_tokens ? log.prompt_tokens : ''}
+                      </Table.Cell>
+                      <Table.Cell>
+                        {log.prompt_tokens || log.cached_tokens
+                          ? `${log.cached_tokens || 0} (${
+                              log.prompt_tokens > 0
+                                ? Math.min(
+                                    100,
+                                    ((log.cached_tokens || 0) /
+                                      log.prompt_tokens) *
+                                      100
+                                  ).toFixed(1)
+                                : '0.0'
+                            }%)`
+                          : ''}
                       </Table.Cell>
                       <Table.Cell>
                         {log.completion_tokens ? log.completion_tokens : ''}

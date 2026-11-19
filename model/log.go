@@ -24,6 +24,7 @@ type Log struct {
 	Quota             int    `json:"quota" gorm:"default:0"`
 	PromptTokens      int    `json:"prompt_tokens" gorm:"default:0"`
 	CompletionTokens  int    `json:"completion_tokens" gorm:"default:0"`
+	CachedTokens      int    `json:"cached_tokens" gorm:"default:0"`
 	ChannelId         int    `json:"channel" gorm:"index"`
 	RequestId         string `json:"request_id" gorm:"default:''"`
 	ElapsedTime       int64  `json:"elapsed_time" gorm:"default:0"` // unit is ms
@@ -220,6 +221,7 @@ type LogStatistic struct {
 	Quota            int    `gorm:"column:quota"`
 	PromptTokens     int    `gorm:"column:prompt_tokens"`
 	CompletionTokens int    `gorm:"column:completion_tokens"`
+	CachedTokens     int    `gorm:"column:cached_tokens"`
 }
 
 func SearchLogsByDayAndModel(userId, start, end int) (LogStatistics []*LogStatistic, err error) {
@@ -238,7 +240,8 @@ func SearchLogsByDayAndModel(userId, start, end int) (LogStatistics []*LogStatis
 		model_name, count(1) as request_count,
 		sum(quota) as quota,
 		sum(prompt_tokens) as prompt_tokens,
-		sum(completion_tokens) as completion_tokens
+		sum(completion_tokens) as completion_tokens,
+		COALESCE(sum(cached_tokens), 0) as cached_tokens
 		FROM logs
 		WHERE type=2
 		AND user_id= ?

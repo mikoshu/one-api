@@ -88,10 +88,17 @@ func Handler(c *gin.Context, awsCli *bedrockruntime.Client, modelName string) (*
 
 	openaiResp := anthropic.ResponseClaude2OpenAI(claudeResponse)
 	openaiResp.Model = modelName
+	totalInputTokens := claudeResponse.Usage.InputTokens + claudeResponse.Usage.CacheCreationInputTokens + claudeResponse.Usage.CacheReadInputTokens
 	usage := relaymodel.Usage{
-		PromptTokens:     claudeResponse.Usage.InputTokens,
-		CompletionTokens: claudeResponse.Usage.OutputTokens,
-		TotalTokens:      claudeResponse.Usage.InputTokens + claudeResponse.Usage.OutputTokens,
+		PromptTokens:         totalInputTokens,
+		CompletionTokens:     claudeResponse.Usage.OutputTokens,
+		TotalTokens:          totalInputTokens + claudeResponse.Usage.OutputTokens,
+		CacheReadInputTokens: claudeResponse.Usage.CacheReadInputTokens,
+	}
+	if claudeResponse.Usage.CacheReadInputTokens > 0 {
+		usage.PromptTokensDetails = &relaymodel.PromptTokensDetails{
+			CachedTokens: claudeResponse.Usage.CacheReadInputTokens,
+		}
 	}
 	openaiResp.Usage = usage
 
@@ -159,8 +166,14 @@ func StreamHandler(c *gin.Context, awsCli *bedrockruntime.Client) (*relaymodel.E
 
 			response, meta := anthropic.StreamResponseClaude2OpenAI(claudeResp)
 			if meta != nil {
-				usage.PromptTokens += meta.Usage.InputTokens
+				usage.PromptTokens += meta.Usage.InputTokens + meta.Usage.CacheCreationInputTokens + meta.Usage.CacheReadInputTokens
 				usage.CompletionTokens += meta.Usage.OutputTokens
+				usage.CacheReadInputTokens += meta.Usage.CacheReadInputTokens
+				if usage.CacheReadInputTokens > 0 {
+					usage.PromptTokensDetails = &relaymodel.PromptTokensDetails{
+						CachedTokens: usage.CacheReadInputTokens,
+					}
+				}
 				if len(meta.Id) > 0 { // only message_start has an id, otherwise it's a finish_reason event.
 					id = fmt.Sprintf("chatcmpl-%s", meta.Id)
 					return true

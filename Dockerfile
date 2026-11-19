@@ -1,17 +1,21 @@
-FROM --platform=$BUILDPLATFORM node:16 AS builder
+FROM --platform=$BUILDPLATFORM node:18 AS builder
 
 WORKDIR /web
 COPY ./VERSION .
+COPY ./web/default/package*.json ./default/
+COPY ./web/berry/package*.json ./berry/
+COPY ./web/air/package*.json ./air/
+
+RUN npm install --prefix /web/default && \
+    npm install --prefix /web/berry && \
+    npm install --prefix /web/air
+
 COPY ./web .
 
-RUN npm install --prefix /web/default & \
-    npm install --prefix /web/berry & \
-    npm install --prefix /web/air & \
-    wait
-
-RUN DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/default & \
-    DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/berry & \
-    DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/air & \
+RUN mkdir -p /web/build
+RUN GENERATE_SOURCEMAP=false DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/default & \
+    GENERATE_SOURCEMAP=false DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/berry & \
+    GENERATE_SOURCEMAP=false DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/air & \
     wait
 
 FROM golang:alpine AS builder2

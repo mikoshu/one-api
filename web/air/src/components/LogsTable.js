@@ -119,6 +119,16 @@ const LogsTable = () => {
       </div> : <></>);
     }
   }, {
+    title: '缓存', dataIndex: 'cached_tokens', render: (text, record, index) => {
+      if (record.type !== 0 && record.type !== 2) return <></>;
+      const cached = parseInt(text) || 0;
+      const prompt = parseInt(record.prompt_tokens) || 0;
+      const rate = prompt > 0 ? Math.min(100, (cached / prompt) * 100).toFixed(1) : '0.0';
+      return (<div>
+        <span>{cached} ({rate}%)</span>
+      </div>);
+    }
+  }, {
     title: '补全', dataIndex: 'completion_tokens', render: (text, record, index) => {
       return (parseInt(text) > 0 && (record.type === 0 || record.type === 2) ? <div>
         {<span> {text} </span>}

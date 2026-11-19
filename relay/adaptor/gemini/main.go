@@ -184,9 +184,17 @@ func ConvertEmbeddingRequest(request model.GeneralOpenAIRequest) *BatchEmbedding
 	}
 }
 
+type UsageMetadata struct {
+	PromptTokenCount        int `json:"promptTokenCount"`
+	CandidatesTokenCount    int `json:"candidatesTokenCount"`
+	TotalTokenCount         int `json:"totalTokenCount"`
+	CachedContentTokenCount int `json:"cachedContentTokenCount"`
+}
+
 type ChatResponse struct {
 	Candidates     []ChatCandidate    `json:"candidates"`
 	PromptFeedback ChatPromptFeedback `json:"promptFeedback"`
+	UsageMetadata  *UsageMetadata     `json:"usageMetadata,omitempty"`
 }
 
 func (g *ChatResponse) GetResponseText() string {
@@ -384,10 +392,26 @@ func Handler(c *gin.Context, resp *http.Response, promptTokens int, modelName st
 	fullTextResponse := responseGeminiChat2OpenAI(&geminiResponse)
 	fullTextResponse.Model = modelName
 	completionTokens := openai.CountTokenText(geminiResponse.GetResponseText(), modelName)
+	cachedTokens := 0
+	if geminiResponse.UsageMetadata != nil {
+		if geminiResponse.UsageMetadata.PromptTokenCount > 0 {
+			promptTokens = geminiResponse.UsageMetadata.PromptTokenCount
+		}
+		if geminiResponse.UsageMetadata.CandidatesTokenCount > 0 {
+			completionTokens = geminiResponse.UsageMetadata.CandidatesTokenCount
+		}
+		cachedTokens = geminiResponse.UsageMetadata.CachedContentTokenCount
+	}
 	usage := model.Usage{
 		PromptTokens:     promptTokens,
 		CompletionTokens: completionTokens,
 		TotalTokens:      promptTokens + completionTokens,
+		CachedTokens:     cachedTokens,
+	}
+	if cachedTokens > 0 {
+		usage.PromptTokensDetails = &model.PromptTokensDetails{
+			CachedTokens: cachedTokens,
+		}
 	}
 	fullTextResponse.Usage = usage
 	jsonResponse, err := json.Marshal(fullTextResponse)

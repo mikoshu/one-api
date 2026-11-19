@@ -24,7 +24,9 @@ import {
   Switch,
   Checkbox,
   FormControlLabel,
-  CircularProgress
+  CircularProgress,
+  Box,
+  Typography
 } from '@mui/material';
 
 import { Formik } from 'formik';
@@ -53,6 +55,13 @@ const validationSchema = Yup.object().shape({
     is: (value) => [3, 8].includes(value),
     then: Yup.string().required('渠道API地址 不能为空'), // base_url 是必需的
     otherwise: Yup.string() // 在其他情况下，base_url 可以是任意字符串
+  }),
+  model_ratio: Yup.string().test('is-valid-ratio', '倍率必须是大于等于 0 的数字', function (value) {
+    if (value === '' || value === null || value === undefined) {
+      return true;
+    }
+    const num = Number(value);
+    return !Number.isNaN(num) && Number.isFinite(num) && num >= 0;
   }),
   model_mapping: Yup.string().test('is-json', '必须是有效的JSON字符串', function (value) {
     try {
@@ -207,16 +216,26 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
     let res;
     const modelsStr = values.models.map((model) => model.id).join(',');
     const configStr = JSON.stringify(values.config);
+    const modelRatioVal =
+      values.model_ratio === '' || values.model_ratio === null || values.model_ratio === undefined
+        ? -1
+        : Number(values.model_ratio);
     values.group = values.groups.join(',');
     if (channelId) {
       res = await API.put(`/api/channel/`, {
         ...values,
         id: parseInt(channelId),
         models: modelsStr,
-        config: configStr
+        config: configStr,
+        model_ratio: modelRatioVal
       });
     } else {
-      res = await API.post(`/api/channel/`, { ...values, models: modelsStr, config: configStr });
+      res = await API.post(`/api/channel/`, {
+        ...values,
+        models: modelsStr,
+        config: configStr,
+        model_ratio: modelRatioVal
+      });
     }
     const { success, message } = res.data;
     if (success) {
@@ -276,6 +295,10 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
       }
 
       data.base_url = data.base_url ?? '';
+      data.model_ratio =
+        data.model_ratio === null || data.model_ratio === undefined || data.model_ratio < 0
+          ? ''
+          : String(data.model_ratio);
       data.is_edit = true;
       initChannel(data.type);
       setInitialInput(data);
@@ -616,6 +639,56 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
                     </FormControl>
                   );
                 })}
+
+              <FormControl fullWidth error={Boolean(touched.model_ratio && errors.model_ratio)} sx={{ ...theme.typography.otherInput }}>
+                <InputLabel htmlFor="channel-model_ratio-label">{inputLabel.model_ratio}</InputLabel>
+                <OutlinedInput
+                  id="channel-model_ratio-label"
+                  label={inputLabel.model_ratio}
+                  type="number"
+                  value={values.model_ratio ?? ''}
+                  name="model_ratio"
+                  onBlur={handleBlur}
+                  onChange={handleChange}
+                  inputProps={{ min: 0, step: 'any' }}
+                  aria-describedby="helper-text-channel-model_ratio-label"
+                />
+                {touched.model_ratio && errors.model_ratio ? (
+                  <FormHelperText error id="helper-tex-channel-model_ratio-label">
+                    {errors.model_ratio}
+                  </FormHelperText>
+                ) : (
+                  <FormHelperText id="helper-tex-channel-model_ratio-label"> {inputPrompt.model_ratio} </FormHelperText>
+                )}
+                {values.model_ratio !== '' &&
+                  values.model_ratio !== null &&
+                  values.model_ratio !== undefined &&
+                  !Number.isNaN(Number(values.model_ratio)) &&
+                  Number(values.model_ratio) >= 0 && (() => {
+                    const ratioNum = Number(values.model_ratio);
+                    const formatUsd = (val) => Number(val.toFixed(6)).toString();
+                    const inputPrice = formatUsd(ratioNum * 2);
+                    const cachePrice = formatUsd(ratioNum * 0.2);
+                    return (
+                      <Box
+                        sx={{
+                          mt: 1,
+                          px: 1.5,
+                          py: 1,
+                          borderRadius: 1,
+                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.12)' : '#e3f2fd',
+                          border: '1px solid',
+                          borderColor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.3)' : '#90caf9'
+                        }}
+                      >
+                        <Typography variant="body2" color="primary.dark" sx={{ fontWeight: 500 }}>
+                          换算价格：输入 ${inputPrice} / 1M tokens · 缓存(10%) ${cachePrice} / 1M tokens
+                          {ratioNum === 0 ? '（免费）' : '（输出按输入 × 模型补全倍率计算）'}
+                        </Typography>
+                      </Box>
+                    );
+                  })()}
+              </FormControl>
 
               <FormControl fullWidth error={Boolean(touched.model_mapping && errors.model_mapping)} sx={{ ...theme.typography.otherInput }}>
                 {/* <InputLabel htmlFor="channel-model_mapping-label">{inputLabel.model_mapping}</InputLabel> */}

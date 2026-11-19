@@ -64,7 +64,40 @@ func StreamHandler(c *gin.Context, resp *http.Response, relayMode int) (*model.E
 				responseText += conv.AsString(choice.Delta.Content)
 			}
 			if streamResponse.Usage != nil {
-				usage = streamResponse.Usage
+				if usage == nil {
+					usage = streamResponse.Usage
+				} else {
+					if streamResponse.Usage.PromptTokens != 0 {
+						usage.PromptTokens = streamResponse.Usage.PromptTokens
+					}
+					if streamResponse.Usage.CompletionTokens != 0 {
+						usage.CompletionTokens = streamResponse.Usage.CompletionTokens
+					}
+					if streamResponse.Usage.TotalTokens != 0 {
+						usage.TotalTokens = streamResponse.Usage.TotalTokens
+					}
+					if streamResponse.Usage.PromptTokensDetails != nil {
+						usage.PromptTokensDetails = streamResponse.Usage.PromptTokensDetails
+					}
+					if streamResponse.Usage.InputTokensDetails != nil {
+						usage.InputTokensDetails = streamResponse.Usage.InputTokensDetails
+					}
+					if streamResponse.Usage.CompletionTokensDetails != nil {
+						usage.CompletionTokensDetails = streamResponse.Usage.CompletionTokensDetails
+					}
+					if streamResponse.Usage.CachedTokens != 0 {
+						usage.CachedTokens = streamResponse.Usage.CachedTokens
+					}
+					if streamResponse.Usage.PromptCacheHitTokens != 0 {
+						usage.PromptCacheHitTokens = streamResponse.Usage.PromptCacheHitTokens
+					}
+					if streamResponse.Usage.CacheReadInputTokens != 0 {
+						usage.CacheReadInputTokens = streamResponse.Usage.CacheReadInputTokens
+					}
+				}
+				if usage.TotalTokens == 0 && (usage.PromptTokens != 0 || usage.CompletionTokens != 0) {
+					usage.TotalTokens = usage.PromptTokens + usage.CompletionTokens
+				}
 			}
 		case relaymode.Completions:
 			render.StringData(c, data)

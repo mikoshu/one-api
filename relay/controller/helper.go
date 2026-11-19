@@ -94,25 +94,45 @@ func preConsumeQuota(ctx context.Context, textRequest *relaymodel.GeneralOpenAIR
 	return preConsumedQuota, nil
 }
 
-func postConsumeQuota(ctx context.Context, usage *relaymodel.Usage, meta *meta.Meta, textRequest *relaymodel.GeneralOpenAIRequest, ratio float64, preConsumedQuota int64, modelRatio float64, groupRatio float64, systemPromptReset bool) {
-	if usage == nil {
-		logger.Error(ctx, "usage is nil, which is unexpected")
-		return
+const CachedTokenRatio = 0.1
+
+func getEffectiveModelRatio(meta *meta.Meta, modelName string) float64 {
+	if meta != nil && meta.ChannelModelRatio != nil && *meta.ChannelModelRatio >= 0 {
+		return *meta.ChannelModelRatio
 	}
-	var quota int64
-	completionRatio := billingratio.GetCompletionRatio(textRequest.Model, meta.ChannelType)
-	promptTokens := usage.PromptTokens
-	completionTokens := usage.CompletionTokens
-	quota = int64(math.Ceil((float64(promptTokens) + float64(completionTokens)*completionRatio) * ratio))
+	return billingratio.GetModelRatio(modelName, meta.ChannelType)
+}
+
+func CalculateTextQuota(promptTokens, cachedTokens, completionTokens int, ratio, completionRatio float64) int64 {
+	if cachedTokens < 0 {
+		cachedTokens = 0
+	}
+	if cachedTokens > promptTokens {
+		cachedTokens = promptTokens
+	}
+	uncachedPromptTokens := promptTokens - cachedTokens
+	effectivePromptTokens := float64(uncachedPromptTokens) + float64(cachedTokens)*CachedTokenRatio
+	quota := int64(math.Ceil((effectivePromptTokens + float64(completionTokens)*completionRatio) * ratio))
 	if ratio != 0 && quota <= 0 {
 		quota = 1
 	}
-	totalTokens := promptTokens + completionTokens
-	if totalTokens == 0 {
+	if promptTokens+completionTokens == 0 {
 		// in this case, must be some error happened
 		// we cannot just return, because we may have to return the pre-consumed quota
 		quota = 0
 	}
+	return quota
+}
+
+func postConsumeQuota(ctx context.Context, usage *relaymodel.Usage, meta *meta.Meta, textRequest *relaymodel.GeneralOpenAIRequest, ratio float64, preConsumedQuota int64, modelRatio float64, groupRatio float64, completionRatio float64, finalModelName string, systemPromptReset bool) {
+	if usage == nil {
+		logger.Error(ctx, "usage is nil, which is unexpected")
+		return
+	}
+	promptTokens := usage.PromptTokens
+	completionTokens := usage.CompletionTokens
+	cachedTokens := usage.GetCachedTokens()
+	quota := CalculateTextQuota(promptTokens, cachedTokens, completionTokens, ratio, completionRatio)
 	quotaDelta := quota - preConsumedQuota
 	err := model.PostConsumeTokenQuota(meta.TokenId, quotaDelta)
 	if err != nil {
@@ -122,13 +142,24 @@ func postConsumeQuota(ctx context.Context, usage *relaymodel.Usage, meta *meta.M
 	if err != nil {
 		logger.Error(ctx, "error update user quota cache: "+err.Error())
 	}
+	logModelName := meta.OriginModelName
+	if logModelName == "" {
+		logModelName = textRequest.Model
+	}
 	logContent := fmt.Sprintf("倍率：%.2f × %.2f × %.2f", modelRatio, groupRatio, completionRatio)
+	if cachedTokens > 0 {
+		logContent += "（缓存0.1×）"
+	}
+	if finalModelName != "" && finalModelName != logModelName {
+		logContent += fmt.Sprintf("，映射：%s", finalModelName)
+	}
 	model.RecordConsumeLog(ctx, &model.Log{
 		UserId:            meta.UserId,
 		ChannelId:         meta.ChannelId,
 		PromptTokens:      promptTokens,
 		CompletionTokens:  completionTokens,
-		ModelName:         textRequest.Model,
+		CachedTokens:      cachedTokens,
+		ModelName:         logModelName,
 		TokenName:         meta.TokenName,
 		Quota:             int(quota),
 		Content:           logContent,

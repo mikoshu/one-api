@@ -10,6 +10,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
@@ -21,7 +22,7 @@ import (
 	"github.com/songquanpeng/one-api/relay/adaptor/openai"
 	billingratio "github.com/songquanpeng/one-api/relay/billing/ratio"
 	"github.com/songquanpeng/one-api/relay/channeltype"
-	"github.com/songquanpeng/one-api/relay/meta"
+	relaymeta "github.com/songquanpeng/one-api/relay/meta"
 	relaymodel "github.com/songquanpeng/one-api/relay/model"
 	"github.com/songquanpeng/one-api/relay/relaymode"
 )
@@ -69,7 +70,7 @@ func getImageSizeRatio(model string, size string) float64 {
 	return 1
 }
 
-func validateImageRequest(imageRequest *relaymodel.ImageRequest, _ *meta.Meta) *relaymodel.ErrorWithStatusCode {
+func validateImageRequest(imageRequest *relaymodel.ImageRequest, _ *relaymeta.Meta) *relaymodel.ErrorWithStatusCode {
 	// check prompt length
 	if imageRequest.Prompt == "" {
 		return openai.ErrorWrapper(errors.New("prompt is required"), "prompt_missing", http.StatusBadRequest)
@@ -108,7 +109,7 @@ func getImageCostRatio(imageRequest *relaymodel.ImageRequest) (float64, error) {
 
 func RelayImageHelper(c *gin.Context, relayMode int) *relaymodel.ErrorWithStatusCode {
 	ctx := c.Request.Context()
-	meta := meta.GetByContext(c)
+	meta := relaymeta.GetByContext(c)
 	imageRequest, err := getImageRequest(c, meta.Mode)
 	if err != nil {
 		logger.Errorf(ctx, "getImageRequest failed: %s", err.Error())
@@ -177,22 +178,30 @@ func RelayImageHelper(c *gin.Context, relayMode int) *relaymodel.ErrorWithStatus
 		requestBody = bytes.NewBuffer(jsonStr)
 	}
 
-	modelRatio := billingratio.GetModelRatio(imageModel, meta.ChannelType)
+	modelRatio := getEffectiveModelRatio(meta, imageModel)
 	groupRatio := billingratio.GetGroupRatio(meta.Group)
 	ratio := modelRatio * groupRatio
-	userQuota, err := model.CacheGetUserQuota(ctx, meta.UserId)
+	finalModelName := meta.ActualModelName
 
-	var quota int64
-	switch meta.ChannelType {
-	case channeltype.Replicate:
-		// replicate always return 1 image
-		quota = int64(ratio * imageCostRatio * 1000)
-	default:
-		quota = int64(ratio*imageCostRatio*1000) * int64(imageRequest.N)
+	calcImageQuota := func(r float64) int64 {
+		switch meta.ChannelType {
+		case channeltype.Replicate:
+			// replicate always return 1 image
+			return int64(r * imageCostRatio * 1000)
+		default:
+			return int64(r*imageCostRatio*1000) * int64(imageRequest.N)
+		}
 	}
 
-	if userQuota-quota < 0 {
-		return openai.ErrorWrapper(errors.New("user quota is not enough"), "insufficient_user_quota", http.StatusForbidden)
+	quota := calcImageQuota(ratio)
+	if !meta.IsInternalRelay {
+		userQuota, err := model.CacheGetUserQuota(ctx, meta.UserId)
+		if err != nil {
+			return openai.ErrorWrapper(err, "get_user_quota_failed", http.StatusInternalServerError)
+		}
+		if userQuota-quota < 0 {
+			return openai.ErrorWrapper(errors.New("user quota is not enough"), "insufficient_user_quota", http.StatusForbidden)
+		}
 	}
 
 	// do request
@@ -202,7 +211,31 @@ func RelayImageHelper(c *gin.Context, relayMode int) *relaymodel.ErrorWithStatus
 		return openai.ErrorWrapper(err, "do_request_failed", http.StatusInternalServerError)
 	}
 
+	if resp != nil {
+		if headerVal := resp.Header.Get(relaymeta.InternalModelRatioHeader); headerVal != "" {
+			if parsed, parseErr := strconv.ParseFloat(headerVal, 64); parseErr == nil && parsed >= 0 {
+				modelRatio = parsed
+				ratio = modelRatio * groupRatio
+				quota = calcImageQuota(ratio)
+			}
+			resp.Header.Del(relaymeta.InternalModelRatioHeader)
+		}
+		if headerVal := resp.Header.Get(relaymeta.InternalActualModelHeader); headerVal != "" {
+			finalModelName = headerVal
+			resp.Header.Del(relaymeta.InternalActualModelHeader)
+		}
+		resp.Header.Del(relaymeta.InternalCompletionRatioHeader)
+	}
+
+	if meta.IsInternalRelay {
+		c.Writer.Header().Set(relaymeta.InternalModelRatioHeader, strconv.FormatFloat(modelRatio, 'f', -1, 64))
+		c.Writer.Header().Set(relaymeta.InternalActualModelHeader, finalModelName)
+	}
+
 	defer func(ctx context.Context) {
+		if meta.IsInternalRelay {
+			return
+		}
 		if resp != nil &&
 			resp.StatusCode != http.StatusCreated && // replicate returns 201
 			resp.StatusCode != http.StatusOK {
@@ -219,13 +252,20 @@ func RelayImageHelper(c *gin.Context, relayMode int) *relaymodel.ErrorWithStatus
 		}
 		if quota != 0 {
 			tokenName := c.GetString(ctxkey.TokenName)
+			logModelName := meta.OriginModelName
+			if logModelName == "" {
+				logModelName = imageRequest.Model
+			}
 			logContent := fmt.Sprintf("倍率：%.2f × %.2f", modelRatio, groupRatio)
+			if finalModelName != "" && finalModelName != logModelName {
+				logContent += fmt.Sprintf("，映射：%s", finalModelName)
+			}
 			model.RecordConsumeLog(ctx, &model.Log{
 				UserId:           meta.UserId,
 				ChannelId:        meta.ChannelId,
 				PromptTokens:     0,
 				CompletionTokens: 0,
-				ModelName:        imageRequest.Model,
+				ModelName:        logModelName,
 				TokenName:        tokenName,
 				Quota:            int(quota),
 				Content:          logContent,

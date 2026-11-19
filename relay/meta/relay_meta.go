@@ -1,26 +1,42 @@
 package meta
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/songquanpeng/one-api/common/config"
 	"github.com/songquanpeng/one-api/common/ctxkey"
 	"github.com/songquanpeng/one-api/model"
 	"github.com/songquanpeng/one-api/relay/channeltype"
 	"github.com/songquanpeng/one-api/relay/relaymode"
 )
 
+const (
+	InternalRelayHeader           = "X-One-API-Internal-Relay"
+	InternalModelRatioHeader      = "X-One-API-Internal-Model-Ratio"
+	InternalCompletionRatioHeader = "X-One-API-Internal-Completion-Ratio"
+	InternalActualModelHeader     = "X-One-API-Internal-Actual-Model"
+)
+
+func GetInternalRelayToken() string {
+	sum := sha256.Sum256([]byte("one-api-internal-relay:" + config.SessionSecret))
+	return hex.EncodeToString(sum[:])
+}
+
 type Meta struct {
-	Mode         int
-	ChannelType  int
-	ChannelId    int
-	TokenId      int
-	TokenName    string
-	UserId       int
-	Group        string
-	ModelMapping map[string]string
+	Mode              int
+	ChannelType       int
+	ChannelId         int
+	ChannelModelRatio *float64
+	TokenId           int
+	TokenName         string
+	UserId            int
+	Group             string
+	ModelMapping      map[string]string
 	// BaseURL is the proxy url set in the channel config
 	BaseURL  string
 	APIKey   string
@@ -35,6 +51,7 @@ type Meta struct {
 	PromptTokens       int // only for DoResponse
 	ForcedSystemPrompt string
 	StartTime          time.Time
+	IsInternalRelay    bool
 }
 
 func GetByContext(c *gin.Context) *Meta {
@@ -53,6 +70,12 @@ func GetByContext(c *gin.Context) *Meta {
 		RequestURLPath:     c.Request.URL.String(),
 		ForcedSystemPrompt: c.GetString(ctxkey.SystemPrompt),
 		StartTime:          time.Now(),
+		IsInternalRelay:    c.Request.Header.Get(InternalRelayHeader) == GetInternalRelayToken(),
+	}
+	if ratioVal, ok := c.Get(ctxkey.ChannelModelRatio); ok {
+		if r, ok := ratioVal.(float64); ok && r >= 0 {
+			meta.ChannelModelRatio = &r
+		}
 	}
 	cfg, ok := c.Get(ctxkey.Config)
 	if ok {

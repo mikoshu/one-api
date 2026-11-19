@@ -3,6 +3,7 @@ import { Grid, Typography } from '@mui/material';
 import { gridSpacing } from 'store/constant';
 import StatisticalLineChartCard from './component/StatisticalLineChartCard';
 import StatisticalBarChart from './component/StatisticalBarChart';
+import ModelCacheRateCard from './component/ModelCacheRateCard';
 import { generateChartOptions, getLastSevenDays } from 'utils/chart';
 import { API } from 'utils/api';
 import { showError, calculateQuota, renderNumber } from 'utils/common';
@@ -11,9 +12,11 @@ import UserCard from 'ui-component/cards/UserCard';
 const Dashboard = () => {
   const [isLoading, setLoading] = useState(true);
   const [statisticalData, setStatisticalData] = useState([]);
+  const [rawDashboardData, setRawDashboardData] = useState([]);
   const [requestChart, setRequestChart] = useState(null);
   const [quotaChart, setQuotaChart] = useState(null);
   const [tokenChart, setTokenChart] = useState(null);
+  const [cacheRateChart, setCacheRateChart] = useState(null);
   const [users, setUsers] = useState([]);
 
   const userDashboard = async () => {
@@ -21,10 +24,12 @@ const Dashboard = () => {
     const { success, message, data } = res.data;
     if (success) {
       if (data) {
+        setRawDashboardData(data);
         let lineData = getLineDataGroup(data);
         setRequestChart(getLineCardOption(lineData, 'RequestCount'));
         setQuotaChart(getLineCardOption(lineData, 'Quota'));
         setTokenChart(getLineCardOption(lineData, 'PromptTokens'));
+        setCacheRateChart(getLineCardOption(lineData, 'CacheRate'));
         setStatisticalData(getBarDataGroup(data));
       }
     } else {
@@ -52,7 +57,7 @@ const Dashboard = () => {
     <Grid container spacing={gridSpacing}>
       <Grid item xs={12}>
         <Grid container spacing={gridSpacing}>
-          <Grid item lg={4} xs={12}>
+          <Grid item lg={3} sm={6} xs={12}>
             <StatisticalLineChartCard
               isLoading={isLoading}
               title="今日请求量"
@@ -60,7 +65,7 @@ const Dashboard = () => {
               todayValue={requestChart?.todayValue}
             />
           </Grid>
-          <Grid item lg={4} xs={12}>
+          <Grid item lg={3} sm={6} xs={12}>
             <StatisticalLineChartCard
               isLoading={isLoading}
               title="今日消费"
@@ -68,12 +73,20 @@ const Dashboard = () => {
               todayValue={quotaChart?.todayValue}
             />
           </Grid>
-          <Grid item lg={4} xs={12}>
+          <Grid item lg={3} sm={6} xs={12}>
             <StatisticalLineChartCard
               isLoading={isLoading}
               title="今日 token"
               chartData={tokenChart?.chartData}
               todayValue={tokenChart?.todayValue}
+            />
+          </Grid>
+          <Grid item lg={3} sm={6} xs={12}>
+            <StatisticalLineChartCard
+              isLoading={isLoading}
+              title="今日缓存率"
+              chartData={cacheRateChart?.chartData}
+              todayValue={cacheRateChart?.todayValue}
             />
           </Grid>
         </Grid>
@@ -109,6 +122,9 @@ const Dashboard = () => {
           </Grid>
         </Grid>
       </Grid>
+      <Grid item xs={12}>
+        <ModelCacheRateCard isLoading={isLoading} rawData={rawDashboardData} />
+      </Grid>
     </Grid>
   );
 };
@@ -122,13 +138,15 @@ function getLineDataGroup(statisticalData) {
         RequestCount: 0,
         Quota: 0,
         PromptTokens: 0,
-        CompletionTokens: 0
+        CompletionTokens: 0,
+        CachedTokens: 0
       };
     }
     acc[cur.Day].RequestCount += cur.RequestCount;
     acc[cur.Day].Quota += cur.Quota;
     acc[cur.Day].PromptTokens += cur.PromptTokens;
     acc[cur.Day].CompletionTokens += cur.CompletionTokens;
+    acc[cur.Day].CachedTokens += cur.CachedTokens || 0;
     return acc;
   }, {});
   let lastSevenDays = getLastSevenDays();
@@ -139,7 +157,8 @@ function getLineDataGroup(statisticalData) {
         RequestCount: 0,
         Quota: 0,
         PromptTokens: 0,
-        CompletionTokens: 0
+        CompletionTokens: 0,
+        CachedTokens: 0
       };
     } else {
       return groupedData[day];
@@ -191,6 +210,9 @@ function getLineCardOption(lineDataGroup, field) {
       case 'PromptTokens':
         tmp.value += item.CompletionTokens;
         break;
+      case 'CacheRate':
+        tmp.value = item.PromptTokens > 0 ? Number(Math.min(100, ((item.CachedTokens || 0) / item.PromptTokens) * 100).toFixed(1)) : 0;
+        break;
     }
 
     if (index == lastItem) {
@@ -211,6 +233,10 @@ function getLineCardOption(lineDataGroup, field) {
     case 'PromptTokens':
       chartData = generateChartOptions(lineData, '');
       todayValue = renderNumber(todayValue);
+      break;
+    case 'CacheRate':
+      chartData = generateChartOptions(lineData, '%');
+      todayValue = todayValue + '%';
       break;
   }
 

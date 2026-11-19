@@ -85,6 +85,9 @@ func AddChannel(c *gin.Context) {
 		return
 	}
 	channel.CreatedTime = helper.GetTimestamp()
+	if channel.ModelRatio != nil && *channel.ModelRatio < 0 {
+		channel.ModelRatio = nil
+	}
 	keys := strings.Split(channel.Key, "\n")
 	channels := make([]model.Channel, 0, len(keys))
 	for _, key := range keys {

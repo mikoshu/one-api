@@ -25,7 +25,33 @@ function renderType(type) {
   }
 }
 
+function renderCacheRate(promptTokens, cachedTokens, type) {
+  if (!promptTokens && type !== 2) {
+    return '';
+  }
+  if (!promptTokens || promptTokens <= 0) {
+    return (
+      <Label color="default" variant="outlined">
+        0.0%
+      </Label>
+    );
+  }
+  const rate = Math.min(100, ((cachedTokens || 0) / promptTokens) * 100);
+  let color = 'default';
+  if (rate >= 50) {
+    color = 'success';
+  } else if (rate > 0) {
+    color = 'info';
+  }
+  return (
+    <Label color={color} variant={rate > 0 ? 'soft' : 'outlined'}>
+      {rate.toFixed(1)}%
+    </Label>
+  );
+}
+
 export default function LogTableRow({ item, userIsAdmin }) {
+  const showTokenInfo = item.type === 2 || item.prompt_tokens > 0 || item.cached_tokens > 0;
   return (
     <>
       <TableRow tabIndex={item.id}>
@@ -54,8 +80,10 @@ export default function LogTableRow({ item, userIsAdmin }) {
             </Label>
           )}
         </TableCell>
-        <TableCell>{item.prompt_tokens || ''}</TableCell>
-        <TableCell>{item.completion_tokens || ''}</TableCell>
+        <TableCell>{item.prompt_tokens || (showTokenInfo ? 0 : '')}</TableCell>
+        <TableCell>{showTokenInfo ? item.cached_tokens || 0 : ''}</TableCell>
+        <TableCell>{renderCacheRate(item.prompt_tokens, item.cached_tokens, item.type)}</TableCell>
+        <TableCell>{item.completion_tokens || (showTokenInfo ? 0 : '')}</TableCell>
         <TableCell>{item.quota ? renderQuota(item.quota, 6) : ''}</TableCell>
         <TableCell>{item.content}</TableCell>
       </TableRow>
