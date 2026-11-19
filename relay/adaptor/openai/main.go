@@ -77,10 +77,28 @@ func StreamHandler(c *gin.Context, resp *http.Response, relayMode int) (*model.E
 						usage.TotalTokens = streamResponse.Usage.TotalTokens
 					}
 					if streamResponse.Usage.PromptTokensDetails != nil {
-						usage.PromptTokensDetails = streamResponse.Usage.PromptTokensDetails
+						if usage.PromptTokensDetails == nil {
+							usage.PromptTokensDetails = streamResponse.Usage.PromptTokensDetails
+						} else {
+							if streamResponse.Usage.PromptTokensDetails.CachedTokens > 0 {
+								usage.PromptTokensDetails.CachedTokens = streamResponse.Usage.PromptTokensDetails.CachedTokens
+							}
+							if streamResponse.Usage.PromptTokensDetails.AudioTokens > 0 {
+								usage.PromptTokensDetails.AudioTokens = streamResponse.Usage.PromptTokensDetails.AudioTokens
+							}
+						}
 					}
 					if streamResponse.Usage.InputTokensDetails != nil {
-						usage.InputTokensDetails = streamResponse.Usage.InputTokensDetails
+						if usage.InputTokensDetails == nil {
+							usage.InputTokensDetails = streamResponse.Usage.InputTokensDetails
+						} else {
+							if streamResponse.Usage.InputTokensDetails.CachedTokens > 0 {
+								usage.InputTokensDetails.CachedTokens = streamResponse.Usage.InputTokensDetails.CachedTokens
+							}
+							if streamResponse.Usage.InputTokensDetails.AudioTokens > 0 {
+								usage.InputTokensDetails.AudioTokens = streamResponse.Usage.InputTokensDetails.AudioTokens
+							}
+						}
 					}
 					if streamResponse.Usage.CompletionTokensDetails != nil {
 						usage.CompletionTokensDetails = streamResponse.Usage.CompletionTokensDetails

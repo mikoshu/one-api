@@ -127,30 +127,37 @@ func RelayTextHelper(c *gin.Context) *model.ErrorWithStatusCode {
 }
 
 func getRequestBody(c *gin.Context, meta *relaymeta.Meta, textRequest *model.GeneralOpenAIRequest, adaptor adaptor.Adaptor) (io.Reader, error) {
-	if !config.EnforceIncludeUsage &&
-		meta.APIType == apitype.OpenAI &&
-		meta.OriginModelName == meta.ActualModelName &&
+	if meta.APIType == apitype.OpenAI &&
 		meta.ChannelType != channeltype.Baichuan &&
 		meta.ForcedSystemPrompt == "" {
-		if meta.Mode == relaymode.ChatCompletions && textRequest.Stream && (textRequest.StreamOptions == nil || !textRequest.StreamOptions.IncludeUsage) {
-			rawBody, err := common.GetRequestBody(c)
-			if err == nil {
-				var rawMap map[string]any
-				if err := json.Unmarshal(rawBody, &rawMap); err == nil {
+		needModelRewrite := meta.OriginModelName != meta.ActualModelName
+		needIncludeUsage := (config.EnforceIncludeUsage || meta.Mode == relaymode.ChatCompletions) &&
+			textRequest.Stream &&
+			(textRequest.StreamOptions == nil || !textRequest.StreamOptions.IncludeUsage)
+		if !needModelRewrite && !needIncludeUsage {
+			// no need to convert request for openai
+			return c.Request.Body, nil
+		}
+		rawBody, err := common.GetRequestBody(c)
+		if err == nil {
+			var rawMap map[string]any
+			if err := json.Unmarshal(rawBody, &rawMap); err == nil {
+				if needModelRewrite {
+					rawMap["model"] = meta.ActualModelName
+				}
+				if needIncludeUsage {
 					streamOpts, ok := rawMap["stream_options"].(map[string]any)
 					if !ok || streamOpts == nil {
 						streamOpts = make(map[string]any)
 					}
 					streamOpts["include_usage"] = true
 					rawMap["stream_options"] = streamOpts
-					if modifiedBody, err := json.Marshal(rawMap); err == nil {
-						return bytes.NewBuffer(modifiedBody), nil
-					}
+				}
+				if modifiedBody, err := json.Marshal(rawMap); err == nil {
+					return bytes.NewBuffer(modifiedBody), nil
 				}
 			}
 		}
-		// no need to convert request for openai
-		return c.Request.Body, nil
 	}
 
 	// get request body

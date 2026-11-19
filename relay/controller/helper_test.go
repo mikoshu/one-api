@@ -1,9 +1,20 @@
 package controller
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/gin-gonic/gin"
+
+	"github.com/songquanpeng/one-api/relay/apitype"
+	"github.com/songquanpeng/one-api/relay/channeltype"
 	relaymeta "github.com/songquanpeng/one-api/relay/meta"
+	relaymodel "github.com/songquanpeng/one-api/relay/model"
+	"github.com/songquanpeng/one-api/relay/relaymode"
 )
 
 func TestCalculateTextQuota(t *testing.T) {
@@ -96,5 +107,54 @@ func TestGetEffectiveModelRatio(t *testing.T) {
 	mZero := &relaymeta.Meta{ChannelModelRatio: &zero}
 	if got := getEffectiveModelRatio(mZero, "gpt-4"); got != 0 {
 		t.Fatalf("expected custom channel ratio 0, got %v", got)
+	}
+}
+
+func TestGetRequestBodyPreservesCacheFieldsOnModelMapping(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	raw := `{"model":"primary","stream":true,"prompt_cache_key":"sess-123","prompt_cache_retention":"24h","messages":[{"role":"system","content":"hello","cache_control":{"type":"ephemeral"}}]}`
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewBufferString(raw))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = req
+
+	m := &relaymeta.Meta{
+		Mode:            relaymode.ChatCompletions,
+		APIType:         apitype.OpenAI,
+		ChannelType:     channeltype.OpenAI,
+		OriginModelName: "primary",
+		ActualModelName: "gpt-6-luna",
+	}
+	textReq := &relaymodel.GeneralOpenAIRequest{
+		Model:  "gpt-6-luna",
+		Stream: true,
+	}
+
+	bodyReader, err := getRequestBody(c, m, textReq, nil)
+	if err != nil {
+		t.Fatalf("getRequestBody failed: %v", err)
+	}
+	outBytes, err := io.ReadAll(bodyReader)
+	if err != nil {
+		t.Fatalf("read body failed: %v", err)
+	}
+
+	var parsed map[string]any
+	if err := json.Unmarshal(outBytes, &parsed); err != nil {
+		t.Fatalf("unmarshal output failed: %v", err)
+	}
+	if parsed["model"] != "gpt-6-luna" {
+		t.Fatalf("expected mapped model gpt-6-luna, got %v", parsed["model"])
+	}
+	if parsed["prompt_cache_key"] != "sess-123" {
+		t.Fatalf("expected prompt_cache_key sess-123 to be preserved, got %v", parsed["prompt_cache_key"])
+	}
+	if parsed["prompt_cache_retention"] != "24h" {
+		t.Fatalf("expected prompt_cache_retention 24h to be preserved, got %v", parsed["prompt_cache_retention"])
+	}
+	streamOpts, ok := parsed["stream_options"].(map[string]any)
+	if !ok || streamOpts["include_usage"] != true {
+		t.Fatalf("expected stream_options.include_usage=true, got %v", parsed["stream_options"])
 	}
 }
