@@ -11,6 +11,22 @@ import (
 )
 
 func GetAllChannels(c *gin.Context) {
+	if c.Query("all") == "true" || c.Query("all") == "1" {
+		channels, err := model.GetAllChannels(0, 0, "all_without_key")
+		if err != nil {
+			c.JSON(http.StatusOK, gin.H{
+				"success": false,
+				"message": err.Error(),
+			})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"message": "",
+			"data":    channels,
+		})
+		return
+	}
 	p, _ := strconv.Atoi(c.Query("p"))
 	if p < 0 {
 		p = 0
@@ -172,4 +188,61 @@ func UpdateChannel(c *gin.Context) {
 		"data":    channel,
 	})
 	return
+}
+
+type updateChannelOrderRequest struct {
+	Action     string `json:"action"`
+	OrderedIDs []int  `json:"ordered_ids"`
+	SourceID   int    `json:"source_id"`
+	TargetID   int    `json:"target_id"`
+	ChannelID  int    `json:"channel_id"`
+}
+
+func UpdateChannelOrder(c *gin.Context) {
+	var req updateChannelOrderRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"success": false,
+			"message": err.Error(),
+		})
+		return
+	}
+
+	var err error
+	switch req.Action {
+	case "top":
+		err = model.PinChannelToTop(req.ChannelID)
+	case "move":
+		err = model.MoveChannelOrder(req.SourceID, req.TargetID)
+	case "reset":
+		err = model.ResetChannelOrder()
+	case "", "reorder":
+		if len(req.OrderedIDs) == 0 {
+			c.JSON(http.StatusOK, gin.H{
+				"success": false,
+				"message": "ordered_ids is required",
+			})
+			return
+		}
+		err = model.ReorderChannels(req.OrderedIDs)
+	default:
+		c.JSON(http.StatusOK, gin.H{
+			"success": false,
+			"message": "invalid sort action",
+		})
+		return
+	}
+
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"success": false,
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "",
+	})
 }

@@ -4,6 +4,7 @@ const ChannelTableHead = () => {
   return (
     <TableHead>
       <TableRow>
+        <TableCell sx={{ width: 42, px: 1 }} />
         <TableCell>ID</TableCell>
         <TableCell>名称</TableCell>
         <TableCell>分组</TableCell>

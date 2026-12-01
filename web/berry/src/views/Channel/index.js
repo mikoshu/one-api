@@ -18,8 +18,9 @@ import ChannelTableHead from './component/TableHead';
 import TableToolBar from 'ui-component/TableToolBar';
 import { API } from 'utils/api';
 import { ITEMS_PER_PAGE } from 'constants';
-import { IconRefresh, IconHttpDelete, IconPlus, IconBrandSpeedtest, IconCoinYuan } from '@tabler/icons-react';
+import { IconRefresh, IconHttpDelete, IconPlus, IconBrandSpeedtest, IconCoinYuan, IconArrowsSort } from '@tabler/icons-react';
 import EditeModal from './component/EditModal';
+import SortModal from './component/SortModal';
 
 // ----------------------------------------------------------------------
 // CHANNEL_OPTIONS,
@@ -32,6 +33,11 @@ export default function ChannelPage() {
   const matchUpMd = useMediaQuery(theme.breakpoints.up('sm'));
   const [openModal, setOpenModal] = useState(false);
   const [editChannelId, setEditChannelId] = useState(0);
+  const [openSortModal, setOpenSortModal] = useState(false);
+  const [isSearchMode, setIsSearchMode] = useState(false);
+  const [draggingId, setDraggingId] = useState(null);
+  const [dragOverId, setDragOverId] = useState(null);
+  const [dragOverPosition, setDragOverPosition] = useState(null);
 
   const loadChannels = async (startIdx) => {
     setSearching(true);
@@ -64,11 +70,13 @@ export default function ChannelPage() {
   const searchChannels = async (event) => {
     event.preventDefault();
     if (searchKeyword === '') {
+      setIsSearchMode(false);
       await loadChannels(0);
       setActivePage(0);
       return;
     }
     setSearching(true);
+    setIsSearchMode(true);
     const res = await API.get(`/api/channel/search?keyword=${searchKeyword}`);
     const { success, message, data } = res.data;
     if (success) {
@@ -182,6 +190,101 @@ export default function ChannelPage() {
     }
   };
 
+  const handleRowDragStart = (event, id) => {
+    setDraggingId(id);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(id));
+  };
+
+  const handleRowDragOver = (event, targetId) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    if (draggingId === null || draggingId === targetId) {
+      setDragOverId(null);
+      setDragOverPosition(null);
+      return;
+    }
+    const sourceIdx = channels.findIndex((c) => c.id === draggingId);
+    const targetIdx = channels.findIndex((c) => c.id === targetId);
+    if (sourceIdx === -1 || targetIdx === -1) {
+      return;
+    }
+    setDragOverId(targetId);
+    setDragOverPosition(sourceIdx > targetIdx ? 'top' : 'bottom');
+  };
+
+  const handleRowDragEnd = () => {
+    setDraggingId(null);
+    setDragOverId(null);
+    setDragOverPosition(null);
+  };
+
+  const handleRowDrop = async (event, targetId) => {
+    event.preventDefault();
+    const sourceId = draggingId;
+    handleRowDragEnd();
+    if (sourceId === null || sourceId === targetId) {
+      return;
+    }
+    const sourceIdx = channels.findIndex((c) => c.id === sourceId);
+    const targetIdx = channels.findIndex((c) => c.id === targetId);
+    if (sourceIdx === -1 || targetIdx === -1) {
+      return;
+    }
+    const previousChannels = channels;
+    const nextChannels = [...channels];
+    const [moved] = nextChannels.splice(sourceIdx, 1);
+    nextChannels.splice(targetIdx, 0, moved);
+    setChannels(nextChannels);
+
+    try {
+      const res = await API.put('/api/channel/order', {
+        action: 'move',
+        source_id: sourceId,
+        target_id: targetId
+      });
+      const { success, message } = res.data;
+      if (success) {
+        showSuccess('渠道顺序已更新！');
+      } else {
+        setChannels(previousChannels);
+        showError(message);
+      }
+    } catch (err) {
+      setChannels(previousChannels);
+      showError(err?.message || '更新排序失败');
+    }
+  };
+
+  const handlePinTop = async (channelId) => {
+    try {
+      const res = await API.put('/api/channel/order', {
+        action: 'top',
+        channel_id: channelId
+      });
+      const { success, message } = res.data;
+      if (success) {
+        showSuccess('已置顶到首页第一位！');
+        setSearchKeyword('');
+        setIsSearchMode(false);
+        setActivePage(0);
+        await loadChannels(0);
+      } else {
+        showError(message);
+      }
+    } catch (err) {
+      showError(err?.message || '置顶失败');
+    }
+  };
+
+  const handleSortSaved = async () => {
+    setOpenSortModal(false);
+    setSearchKeyword('');
+    setIsSearchMode(false);
+    setActivePage(0);
+    await loadChannels(0);
+  };
+
   useEffect(() => {
     loadChannels(0)
       .then()
@@ -218,6 +321,9 @@ export default function ChannelPage() {
                 <Button onClick={handleRefresh} startIcon={<IconRefresh width={'18px'} />}>
                   刷新
                 </Button>
+                <Button onClick={() => setOpenSortModal(true)} startIcon={<IconArrowsSort width={'18px'} />}>
+                  自定义排序
+                </Button>
                 <Button onClick={testAllChannels} startIcon={<IconBrandSpeedtest width={'18px'} />}>
                   测试启用渠道
                 </Button>
@@ -238,6 +344,9 @@ export default function ChannelPage() {
               >
                 <IconButton onClick={handleRefresh} size="large">
                   <IconRefresh />
+                </IconButton>
+                <IconButton onClick={() => setOpenSortModal(true)} size="large">
+                  <IconArrowsSort />
                 </IconButton>
                 <IconButton onClick={testAllChannels} size="large">
                   <IconBrandSpeedtest />
@@ -265,6 +374,14 @@ export default function ChannelPage() {
                     key={row.id}
                     handleOpenModal={handleOpenModal}
                     setModalChannelId={setEditChannelId}
+                    canDrag={!isSearchMode}
+                    isDragging={draggingId === row.id}
+                    dragOverPosition={dragOverId === row.id ? dragOverPosition : null}
+                    onDragStart={handleRowDragStart}
+                    onDragOver={handleRowDragOver}
+                    onDrop={handleRowDrop}
+                    onDragEnd={handleRowDragEnd}
+                    onPinTop={handlePinTop}
                   />
                 ))}
               </TableBody>
@@ -281,6 +398,7 @@ export default function ChannelPage() {
         />
       </Card>
       <EditeModal open={openModal} onCancel={handleCloseModal} onOk={handleOkModal} channelId={editChannelId} />
+      <SortModal open={openSortModal} onCancel={() => setOpenSortModal(false)} onSaved={handleSortSaved} />
     </>
   );
 }

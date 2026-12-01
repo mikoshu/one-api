@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { showInfo, showError, renderNumber } from "utils/common";
 import { API } from "utils/api";
@@ -34,14 +34,23 @@ import ResponseTimeLabel from "./ResponseTimeLabel";
 import GroupLabel from "./GroupLabel";
 import NameLabel from "./NameLabel";
 
-import { IconDotsVertical, IconEdit, IconTrash } from "@tabler/icons-react";
+import { IconArrowBarToUp, IconDotsVertical, IconEdit, IconGripVertical, IconTrash } from "@tabler/icons-react";
 
 export default function ChannelTableRow({
   item,
   manageChannel,
   handleOpenModal,
   setModalChannelId,
+  canDrag,
+  isDragging,
+  dragOverPosition,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
+  onPinTop,
 }) {
+  const allowDragRef = useRef(false);
   const [open, setOpen] = useState(null);
   const [openDelete, setOpenDelete] = useState(false);
   const [openTest, setOpenTest] = useState(false);
@@ -162,7 +171,59 @@ export default function ChannelTableRow({
 
   return (
     <>
-      <TableRow tabIndex={item.id}>
+      <TableRow
+        tabIndex={item.id}
+        draggable={canDrag}
+        onDragStart={(event) => {
+          if (!canDrag || !allowDragRef.current) {
+            event.preventDefault();
+            return;
+          }
+          onDragStart?.(event, item.id);
+        }}
+        onDragOver={(event) => {
+          if (!canDrag) return;
+          onDragOver?.(event, item.id);
+        }}
+        onDrop={(event) => {
+          if (!canDrag) return;
+          onDrop?.(event, item.id);
+        }}
+        onDragEnd={(event) => {
+          allowDragRef.current = false;
+          onDragEnd?.(event);
+        }}
+        sx={{
+          opacity: isDragging ? 0.45 : 1,
+          backgroundColor: dragOverPosition ? "action.hover" : undefined,
+          "& td": {
+            borderTop: dragOverPosition === "top" ? "2px solid #2196f3" : undefined,
+            borderBottom: dragOverPosition === "bottom" ? "2px solid #2196f3" : undefined,
+          },
+        }}
+      >
+        <TableCell
+          sx={{
+            width: 42,
+            px: 1,
+            cursor: canDrag ? "grab" : "not-allowed",
+            color: canDrag ? "text.secondary" : "text.disabled",
+          }}
+          onMouseDown={() => {
+            if (canDrag) {
+              allowDragRef.current = true;
+            }
+          }}
+          onMouseUp={() => {
+            allowDragRef.current = false;
+          }}
+        >
+          <Tooltip title={canDrag ? "拖拽调整顺序" : "搜索状态下不支持拖拽排序"} placement="top">
+            <Box sx={{ display: "inline-flex", alignItems: "center" }}>
+              <IconGripVertical size={18} />
+            </Box>
+          </Tooltip>
+        </TableCell>
         <TableCell>{item.id}</TableCell>
 
         <TableCell>
@@ -262,6 +323,15 @@ export default function ChannelTableRow({
         <MenuItem
           onClick={() => {
             handleCloseMenu();
+            onPinTop?.(item.id);
+          }}
+        >
+          <IconArrowBarToUp style={{ marginRight: "16px" }} />
+          置顶
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleCloseMenu();
             handleOpenModal();
             setModalChannelId(item.id);
           }}
@@ -340,6 +410,14 @@ ChannelTableRow.propTypes = {
   manageChannel: PropTypes.func,
   handleOpenModal: PropTypes.func,
   setModalChannelId: PropTypes.func,
+  canDrag: PropTypes.bool,
+  isDragging: PropTypes.bool,
+  dragOverPosition: PropTypes.oneOf(["top", "bottom", null]),
+  onDragStart: PropTypes.func,
+  onDragOver: PropTypes.func,
+  onDrop: PropTypes.func,
+  onDragEnd: PropTypes.func,
+  onPinTop: PropTypes.func,
 };
 
 function renderBalance(type, balance) {

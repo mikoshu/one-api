@@ -37,9 +37,12 @@ type Channel struct {
 	ModelMapping       *string  `json:"model_mapping" gorm:"type:varchar(1024);default:''"`
 	ModelRatio         *float64 `json:"model_ratio"`
 	Priority           *int64   `json:"priority" gorm:"bigint;default:0"`
-	Config             string  `json:"config"`
-	SystemPrompt       *string `json:"system_prompt" gorm:"type:text"`
+	SortOrder          int      `json:"sort_order" gorm:"default:0;index"`
+	Config             string   `json:"config"`
+	SystemPrompt       *string  `json:"system_prompt" gorm:"type:text"`
 }
+
+const channelDefaultOrder = "sort_order desc, id desc"
 
 type ChannelConfig struct {
 	Region            string `json:"region,omitempty"`
@@ -58,17 +61,19 @@ func GetAllChannels(startIdx int, num int, scope string) ([]*Channel, error) {
 	var err error
 	switch scope {
 	case "all":
-		err = DB.Order("id desc").Find(&channels).Error
+		err = DB.Order(channelDefaultOrder).Find(&channels).Error
+	case "all_without_key":
+		err = DB.Order(channelDefaultOrder).Omit("key").Find(&channels).Error
 	case "disabled":
-		err = DB.Order("id desc").Where("status = ? or status = ?", ChannelStatusAutoDisabled, ChannelStatusManuallyDisabled).Find(&channels).Error
+		err = DB.Order(channelDefaultOrder).Where("status = ? or status = ?", ChannelStatusAutoDisabled, ChannelStatusManuallyDisabled).Find(&channels).Error
 	default:
-		err = DB.Order("id desc").Limit(num).Offset(startIdx).Omit("key").Find(&channels).Error
+		err = DB.Order(channelDefaultOrder).Limit(num).Offset(startIdx).Omit("key").Find(&channels).Error
 	}
 	return channels, err
 }
 
 func SearchChannels(keyword string) (channels []*Channel, err error) {
-	err = DB.Omit("key").Where("id = ? or name LIKE ?", helper.String2Int(keyword), keyword+"%").Find(&channels).Error
+	err = DB.Omit("key").Order(channelDefaultOrder).Where("id = ? or name LIKE ?", helper.String2Int(keyword), keyword+"%").Find(&channels).Error
 	return channels, err
 }
 
@@ -83,8 +88,27 @@ func GetChannelById(id int, selectAll bool) (*Channel, error) {
 	return &channel, err
 }
 
+func getMaxChannelSortOrder(tx *gorm.DB) (int, error) {
+	var maxOrder int
+	err := tx.Model(&Channel{}).Select("COALESCE(MAX(sort_order), 0)").Scan(&maxOrder).Error
+	return maxOrder, err
+}
+
 func BatchInsertChannels(channels []Channel) error {
-	var err error
+	if len(channels) == 0 {
+		return nil
+	}
+	maxOrder, err := getMaxChannelSortOrder(DB)
+	if err != nil {
+		return err
+	}
+	if maxOrder > 0 {
+		for i := range channels {
+			if channels[i].SortOrder == 0 {
+				channels[i].SortOrder = maxOrder + i + 1
+			}
+		}
+	}
 	err = DB.Create(&channels).Error
 	if err != nil {
 		return err
@@ -129,6 +153,15 @@ func (channel *Channel) Insert() error {
 	var err error
 	if channel.ModelRatio != nil && *channel.ModelRatio < 0 {
 		channel.ModelRatio = nil
+	}
+	if channel.SortOrder == 0 {
+		maxOrder, err := getMaxChannelSortOrder(DB)
+		if err != nil {
+			return err
+		}
+		if maxOrder > 0 {
+			channel.SortOrder = maxOrder + 1
+		}
 	}
 	err = DB.Create(channel).Error
 	if err != nil {
@@ -232,4 +265,109 @@ func DeleteChannelByStatus(status int64) (int64, error) {
 func DeleteDisabledChannel() (int64, error) {
 	result := DB.Where("status = ? or status = ?", ChannelStatusAutoDisabled, ChannelStatusManuallyDisabled).Delete(&Channel{})
 	return result.RowsAffected, result.Error
+}
+
+type channelOrderRow struct {
+	Id        int
+	SortOrder int
+}
+
+func applyChannelOrderTx(tx *gorm.DB, rows []channelOrderRow, orderedIDs []int) error {
+	existing := make(map[int]int, len(rows))
+	for _, row := range rows {
+		existing[row.Id] = row.SortOrder
+	}
+
+	seen := make(map[int]bool, len(rows))
+	finalIDs := make([]int, 0, len(rows))
+	for _, id := range orderedIDs {
+		if _, ok := existing[id]; ok && !seen[id] {
+			seen[id] = true
+			finalIDs = append(finalIDs, id)
+		}
+	}
+	for _, row := range rows {
+		if !seen[row.Id] {
+			finalIDs = append(finalIDs, row.Id)
+		}
+	}
+
+	total := len(finalIDs)
+	for idx, id := range finalIDs {
+		newOrder := total - idx
+		if existing[id] == newOrder {
+			continue
+		}
+		if err := tx.Model(&Channel{}).Where("id = ?", id).Update("sort_order", newOrder).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func ReorderChannels(orderedIDs []int) error {
+	return DB.Transaction(func(tx *gorm.DB) error {
+		var rows []channelOrderRow
+		if err := tx.Model(&Channel{}).Select("id, sort_order").Order(channelDefaultOrder).Find(&rows).Error; err != nil {
+			return err
+		}
+		return applyChannelOrderTx(tx, rows, orderedIDs)
+	})
+}
+
+func MoveChannelOrder(sourceID int, targetID int) error {
+	if sourceID <= 0 || targetID <= 0 || sourceID == targetID {
+		return nil
+	}
+	return DB.Transaction(func(tx *gorm.DB) error {
+		var rows []channelOrderRow
+		if err := tx.Model(&Channel{}).Select("id, sort_order").Order(channelDefaultOrder).Find(&rows).Error; err != nil {
+			return err
+		}
+		sourceIdx, targetIdx := -1, -1
+		ids := make([]int, len(rows))
+		for i, row := range rows {
+			ids[i] = row.Id
+			if row.Id == sourceID {
+				sourceIdx = i
+			}
+			if row.Id == targetID {
+				targetIdx = i
+			}
+		}
+		if sourceIdx == -1 || targetIdx == -1 {
+			return fmt.Errorf("channel not found")
+		}
+		moved := ids[sourceIdx]
+		ids = append(ids[:sourceIdx], ids[sourceIdx+1:]...)
+		ids = append(ids[:targetIdx], append([]int{moved}, ids[targetIdx:]...)...)
+		return applyChannelOrderTx(tx, rows, ids)
+	})
+}
+
+func PinChannelToTop(channelID int) error {
+	if channelID <= 0 {
+		return fmt.Errorf("invalid channel id")
+	}
+	return DB.Transaction(func(tx *gorm.DB) error {
+		var rows []channelOrderRow
+		if err := tx.Model(&Channel{}).Select("id, sort_order").Order(channelDefaultOrder).Find(&rows).Error; err != nil {
+			return err
+		}
+		found := false
+		for _, row := range rows {
+			if row.Id == channelID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("channel not found")
+		}
+		return applyChannelOrderTx(tx, rows, []int{channelID})
+	})
+}
+
+func ResetChannelOrder() error {
+	return DB.Model(&Channel{}).Where("sort_order != 0").Update("sort_order", 0).Error
 }
