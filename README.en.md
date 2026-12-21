@@ -268,6 +268,7 @@ If the channel ID is not provided, load balancing will be used to distribute the
     +`TIKTOKEN_CACHE_DIR`: By default, when the program starts, it will download the encoding of some common word elements online, such as' gpt-3.5 turbo '. In some unstable network environments or offline situations, it may cause startup problems. This directory can be configured to cache data and can be migrated to an offline environment.
     +`DATA_GYM_CACHE_DIR`: Currently, this configuration has the same function as' TIKTOKEN-CACHE-DIR ', but its priority is not as high as it.
 16. `RELAY_TIMEOUT`: Relay timeout setting, measured in seconds, with no default timeout time set.
+    + `IMAGE_RELAY_TIMEOUT`: Image generation timeout in seconds, defaults to `300`; set to `0` to disable the timeout.
 17. `RELAY_PROXY`: After setting up, use this proxy to request APIs.
 18. `USER_CONTENT_REQUEST_TIMEOUT`: The timeout period for users to upload and download content, measured in seconds.
 19. `USER_CONTENT_REQUEST_PROXY`: After setting up, use this agent to request content uploaded by users, such as images.

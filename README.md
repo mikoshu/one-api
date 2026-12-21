@@ -401,6 +401,7 @@ graph LR
     + `TIKTOKEN_CACHE_DIR`：默认程序启动时会联网下载一些通用的词元的编码，如：`gpt-3.5-turbo`，在一些网络环境不稳定，或者离线情况，可能会导致启动有问题，可以配置此目录缓存数据，可迁移到离线环境。
     + `DATA_GYM_CACHE_DIR`：目前该配置作用与 `TIKTOKEN_CACHE_DIR` 一致，但是优先级没有它高。
 16. `RELAY_TIMEOUT`：中继超时设置，单位为秒，默认不设置超时时间。
+    + `IMAGE_RELAY_TIMEOUT`：生图请求超时时间，单位为秒，默认 `300`；设置为 `0` 表示不限制。
 17. `RELAY_PROXY`：设置后使用该代理来请求 API。
 18. `USER_CONTENT_REQUEST_TIMEOUT`：用户上传内容下载超时时间，单位为秒。
 19. `USER_CONTENT_REQUEST_PROXY`：设置后使用该代理来请求用户上传的内容，例如图片。

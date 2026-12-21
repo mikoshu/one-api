@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestNormalizeProxyURL(t *testing.T) {
@@ -44,6 +45,16 @@ func TestGetHTTPClientUsesSelectedProxy(t *testing.T) {
 	defer resp.Body.Close()
 	if proxyHits.Load() != 1 {
 		t.Fatalf("proxy hits = %d, want 1", proxyHits.Load())
+	}
+}
+
+func TestGetHTTPClientWithTimeout(t *testing.T) {
+	httpClient, err := GetHTTPClientWithTimeout("", 300)
+	if err != nil {
+		t.Fatalf("GetHTTPClientWithTimeout failed: %v", err)
+	}
+	if httpClient.Timeout != 5*time.Minute {
+		t.Fatalf("timeout = %s, want 5m", httpClient.Timeout)
 	}
 }
 

@@ -14,9 +14,14 @@ import (
 var HTTPClient *http.Client
 var ImpatientHTTPClient *http.Client
 var UserContentRequestHTTPClient *http.Client
-var directHTTPClient = newHTTPClient(nil)
-var proxyClients = make(map[string]*http.Client)
-var proxyClientsMutex sync.RWMutex
+
+type httpClientKey struct {
+	proxyURL      string
+	timeoutSecond int
+}
+
+var relayClients = make(map[httpClientKey]*http.Client)
+var relayClientsMutex sync.RWMutex
 
 func NormalizeProxyURL(rawURL string) (string, error) {
 	rawURL = strings.TrimSpace(rawURL)
@@ -36,7 +41,7 @@ func NormalizeProxyURL(rawURL string) (string, error) {
 	return rawURL, nil
 }
 
-func newHTTPClient(proxyURL *url.URL) *http.Client {
+func newHTTPClient(proxyURL *url.URL, timeoutSecond int) *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	if proxyURL == nil {
 		transport.Proxy = nil
@@ -44,39 +49,41 @@ func newHTTPClient(proxyURL *url.URL) *http.Client {
 		transport.Proxy = http.ProxyURL(proxyURL)
 	}
 	httpClient := &http.Client{Transport: transport}
-	if config.RelayTimeout != 0 {
-		httpClient.Timeout = time.Duration(config.RelayTimeout) * time.Second
+	if timeoutSecond > 0 {
+		httpClient.Timeout = time.Duration(timeoutSecond) * time.Second
 	}
 	return httpClient
 }
 
 func GetHTTPClient(proxyURL string) (*http.Client, error) {
+	return GetHTTPClientWithTimeout(proxyURL, config.RelayTimeout)
+}
+
+func GetHTTPClientWithTimeout(proxyURL string, timeoutSecond int) (*http.Client, error) {
 	normalizedURL, err := NormalizeProxyURL(proxyURL)
 	if err != nil {
 		return nil, err
 	}
-	if normalizedURL == "" {
-		return directHTTPClient, nil
+	key := httpClientKey{proxyURL: normalizedURL, timeoutSecond: timeoutSecond}
+	relayClientsMutex.RLock()
+	httpClient := relayClients[key]
+	relayClientsMutex.RUnlock()
+	if httpClient == nil {
+		var parsedURL *url.URL
+		if normalizedURL != "" {
+			parsedURL, err = url.Parse(normalizedURL)
+			if err != nil {
+				return nil, err
+			}
+		}
+		relayClientsMutex.Lock()
+		httpClient = relayClients[key]
+		if httpClient == nil {
+			httpClient = newHTTPClient(parsedURL, timeoutSecond)
+			relayClients[key] = httpClient
+		}
+		relayClientsMutex.Unlock()
 	}
-
-	proxyClientsMutex.RLock()
-	httpClient := proxyClients[normalizedURL]
-	proxyClientsMutex.RUnlock()
-	if httpClient != nil {
-		return httpClient, nil
-	}
-
-	parsedURL, err := url.Parse(normalizedURL)
-	if err != nil {
-		return nil, err
-	}
-	proxyClientsMutex.Lock()
-	defer proxyClientsMutex.Unlock()
-	if httpClient = proxyClients[normalizedURL]; httpClient != nil {
-		return httpClient, nil
-	}
-	httpClient = newHTTPClient(parsedURL)
-	proxyClients[normalizedURL] = httpClient
 	return httpClient, nil
 }
 
@@ -124,5 +131,4 @@ func Init() {
 		Timeout:   5 * time.Second,
 		Transport: transport,
 	}
-	directHTTPClient = newHTTPClient(nil)
 }

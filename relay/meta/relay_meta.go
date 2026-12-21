@@ -91,10 +91,14 @@ func GetByContext(c *gin.Context) *Meta {
 		meta.BaseURL = channeltype.ChannelBaseURLs[meta.ChannelType]
 	}
 	meta.APIType = channeltype.ToAPIType(meta.ChannelType)
-	httpClient, err := client.GetHTTPClient(meta.ProxyURL)
+	timeoutSecond := config.RelayTimeout
+	if meta.Mode == relaymode.ImagesGenerations || meta.Mode == relaymode.ImagesEdits {
+		timeoutSecond = config.ImageRelayTimeout
+	}
+	httpClient, err := client.GetHTTPClientWithTimeout(meta.ProxyURL, timeoutSecond)
 	if err != nil {
 		logger.SysError("failed to initialize channel proxy: " + err.Error())
-		httpClient, _ = client.GetHTTPClient("")
+		httpClient, _ = client.GetHTTPClientWithTimeout("", timeoutSecond)
 	}
 	meta.HTTPClient = httpClient
 	return &meta
