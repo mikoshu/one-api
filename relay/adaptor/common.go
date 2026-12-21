@@ -32,15 +32,19 @@ func DoRequestHelper(a Adaptor, c *gin.Context, meta *relaymeta.Meta, requestBod
 		return nil, fmt.Errorf("setup request header failed: %w", err)
 	}
 	req.Header.Set(relaymeta.InternalRelayHeader, relaymeta.GetInternalRelayToken())
-	resp, err := DoRequest(c, req)
+	httpClient := meta.HTTPClient
+	if httpClient == nil {
+		httpClient, _ = client.GetHTTPClient("")
+	}
+	resp, err := DoRequest(c, req, httpClient)
 	if err != nil {
 		return nil, fmt.Errorf("do request failed: %w", err)
 	}
 	return resp, nil
 }
 
-func DoRequest(c *gin.Context, req *http.Request) (*http.Response, error) {
-	resp, err := client.HTTPClient.Do(req)
+func DoRequest(c *gin.Context, req *http.Request, httpClient *http.Client) (*http.Response, error) {
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

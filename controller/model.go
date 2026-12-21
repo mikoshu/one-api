@@ -136,6 +136,7 @@ type ChannelModelsRequest struct {
 	Type    int    `json:"type"`
 	BaseURL string `json:"base_url"`
 	Key     string `json:"key"`
+	ProxyId int    `json:"proxy_id"`
 }
 
 // FetchChannelModels queries an OpenAI-compatible upstream using the credentials
@@ -177,7 +178,12 @@ func FetchChannelModels(c *gin.Context) {
 	} else {
 		req.Header.Set("Authorization", "Bearer "+input.Key)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	httpClient, err := httpClientForProxyId(input.ProxyId)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		c.JSON(http.StatusBadGateway, gin.H{"success": false, "message": err.Error()})
 		return

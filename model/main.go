@@ -136,6 +136,12 @@ func InitDB() {
 
 func migrateDB() error {
 	var err error
+	if err = DB.AutoMigrate(&VideoTask{}); err != nil {
+		return err
+	}
+	if err = DB.AutoMigrate(&Proxy{}); err != nil {
+		return err
+	}
 	if err = DB.AutoMigrate(&Channel{}); err != nil {
 		return err
 	}

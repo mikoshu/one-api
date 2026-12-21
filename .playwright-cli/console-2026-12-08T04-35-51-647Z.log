@@ -1,0 +1,195 @@
+[     115ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://127.0.0.1:3107/static/js/bundle.js:69207
+[     201ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:3107/api/status:1
+[     202ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:3107/api/notice:1
+[     202ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:3107/api/home_page_content:1
+[     210ms] TypeError: Cannot read properties of undefined (reading 'data')
+    at http://127.0.0.1:3107/static/js/bundle.js:917:13
+[     210ms] TypeError: Cannot read properties of undefined (reading 'data')
+    at displayNotice (http://127.0.0.1:3107/static/js/src_views_Home_index_js.chunk.js:209:13)
+[     210ms] TypeError: Cannot read properties of undefined (reading 'data')
+    at displayHomePageContent (http://127.0.0.1:3107/static/js/src_views_Home_index_js.chunk.js:228:13)
+[  370789ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://127.0.0.1:3107/static/js/bundle.js:69207
+[  370925ms] TypeError: Cannot read properties of undefined (reading 'split')
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1616:20)
+    at renderWithHooks (http://127.0.0.1:3107/static/js/bundle.js:56914:22)
+    at mountIndeterminateComponent (http://127.0.0.1:3107/static/js/bundle.js:60886:17)
+    at beginWork (http://127.0.0.1:3107/static/js/bundle.js:62189:20)
+    at HTMLUnknownElement.callCallback (http://127.0.0.1:3107/static/js/bundle.js:47170:18)
+    at Object.invokeGuardedCallbackDev (http://127.0.0.1:3107/static/js/bundle.js:47214:20)
+    at invokeGuardedCallback (http://127.0.0.1:3107/static/js/bundle.js:47271:35)
+    at beginWork$1 (http://127.0.0.1:3107/static/js/bundle.js:67170:11)
+    at performUnitOfWork (http://127.0.0.1:3107/static/js/bundle.js:66418:16)
+    at workLoopSync (http://127.0.0.1:3107/static/js/bundle.js:66341:9)
+[  370938ms] TypeError: Cannot read properties of undefined (reading 'split')
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1616:20)
+    at renderWithHooks (http://127.0.0.1:3107/static/js/bundle.js:56914:22)
+    at mountIndeterminateComponent (http://127.0.0.1:3107/static/js/bundle.js:60886:17)
+    at beginWork (http://127.0.0.1:3107/static/js/bundle.js:62189:20)
+    at HTMLUnknownElement.callCallback (http://127.0.0.1:3107/static/js/bundle.js:47170:18)
+    at Object.invokeGuardedCallbackDev (http://127.0.0.1:3107/static/js/bundle.js:47214:20)
+    at invokeGuardedCallback (http://127.0.0.1:3107/static/js/bundle.js:47271:35)
+    at beginWork$1 (http://127.0.0.1:3107/static/js/bundle.js:67170:11)
+    at performUnitOfWork (http://127.0.0.1:3107/static/js/bundle.js:66418:16)
+    at workLoopSync (http://127.0.0.1:3107/static/js/bundle.js:66341:9)
+[  370942ms] [ERROR] The above error occurred in the <GroupLabel> component:
+
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1610:3)
+    at td
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableCell (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:844:88)
+    at tr
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableRow (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:1333:87)
+    at ChannelTableRow (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:2743:3)
+    at tbody
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableBody (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:641:87)
+    at table
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Table (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:425:87)
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableContainer (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:1038:87)
+    at div
+    at ScrollBar (http://127.0.0.1:3107/static/js/bundle.js:69969:5)
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Paper (http://127.0.0.1:3107/static/js/bundle.js:20949:88)
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Card (http://127.0.0.1:3107/static/js/bundle.js:13515:87)
+    at ChannelPage (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:4030:82)
+    at Suspense
+    at Outlet (http://127.0.0.1:3107/static/js/bundle.js:73566:26)
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Container (http://127.0.0.1:3107/static/js/bundle.js:26542:19)
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at AuthGuard (http://127.0.0.1:3107/static/js/bundle.js:8169:3)
+    at main
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Box (http://127.0.0.1:3107/static/js/bundle.js:27552:72)
+    at MainLayout (http://127.0.0.1:3107/static/js/bundle.js:3515:81)
+    at ThemeRoutes (http://127.0.0.1:3107/static/js/bundle.js:4915:69)
+    at StatusProvider (http://127.0.0.1:3107/static/js/bundle.js:908:3)
+    at UserProvider (http://127.0.0.1:3107/static/js/bundle.js:1038:3)
+    at SnackbarProvider (http://127.0.0.1:3107/static/js/bundle.js:40230:24)
+    at NavigationScroll (http://127.0.0.1:3107/static/js/bundle.js:4214:3)
+    at DefaultPropsProvider (http://127.0.0.1:3107/static/js/bundle.js:26614:3)
+    at RtlProvider (http://127.0.0.1:3107/static/js/bundle.js:26784:7)
+    at ThemeProvider (http://127.0.0.1:3107/static/js/bundle.js:25429:5)
+    at ThemeProvider (http://127.0.0.1:3107/static/js/bundle.js:27078:5)
+    at ThemeProvider (http://127.0.0.1:3107/static/js/bundle.js:23889:14)
+    at StyledEngineProvider (http://127.0.0.1:3107/static/js/bundle.js:25623:5)
+    at App (http://127.0.0.1:3107/static/js/bundle.js:564:76)
+    at Router (http://127.0.0.1:3107/static/js/bundle.js:73589:15)
+    at BrowserRouter (http://127.0.0.1:3107/static/js/bundle.js:72521:5)
+    at Provider (http://127.0.0.1:3107/static/js/bundle.js:70195:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://127.0.0.1:3107/static/js/bundle.js:59695
+[  370942ms] TypeError: Cannot read properties of undefined (reading 'split')
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1616:20)
+    at renderWithHooks (http://127.0.0.1:3107/static/js/bundle.js:56914:22)
+    at mountIndeterminateComponent (http://127.0.0.1:3107/static/js/bundle.js:60886:17)
+    at beginWork (http://127.0.0.1:3107/static/js/bundle.js:62189:20)
+    at beginWork$1 (http://127.0.0.1:3107/static/js/bundle.js:67148:18)
+    at performUnitOfWork (http://127.0.0.1:3107/static/js/bundle.js:66418:16)
+    at workLoopSync (http://127.0.0.1:3107/static/js/bundle.js:66341:9)
+    at renderRootSync (http://127.0.0.1:3107/static/js/bundle.js:66314:11)
+    at recoverFromConcurrentError (http://127.0.0.1:3107/static/js/bundle.js:65806:24)
+    at performConcurrentWorkOnRoot (http://127.0.0.1:3107/static/js/bundle.js:65719:26)
+[  482148ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://127.0.0.1:3107/static/js/bundle.js:69207
+[  482222ms] TypeError: Cannot read properties of undefined (reading 'split')
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1616:20)
+    at renderWithHooks (http://127.0.0.1:3107/static/js/bundle.js:56914:22)
+    at mountIndeterminateComponent (http://127.0.0.1:3107/static/js/bundle.js:60886:17)
+    at beginWork (http://127.0.0.1:3107/static/js/bundle.js:62189:20)
+    at HTMLUnknownElement.callCallback (http://127.0.0.1:3107/static/js/bundle.js:47170:18)
+    at Object.invokeGuardedCallbackDev (http://127.0.0.1:3107/static/js/bundle.js:47214:20)
+    at invokeGuardedCallback (http://127.0.0.1:3107/static/js/bundle.js:47271:35)
+    at beginWork$1 (http://127.0.0.1:3107/static/js/bundle.js:67170:11)
+    at performUnitOfWork (http://127.0.0.1:3107/static/js/bundle.js:66418:16)
+    at workLoopSync (http://127.0.0.1:3107/static/js/bundle.js:66341:9)
+[  482229ms] TypeError: Cannot read properties of undefined (reading 'split')
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1616:20)
+    at renderWithHooks (http://127.0.0.1:3107/static/js/bundle.js:56914:22)
+    at mountIndeterminateComponent (http://127.0.0.1:3107/static/js/bundle.js:60886:17)
+    at beginWork (http://127.0.0.1:3107/static/js/bundle.js:62189:20)
+    at HTMLUnknownElement.callCallback (http://127.0.0.1:3107/static/js/bundle.js:47170:18)
+    at Object.invokeGuardedCallbackDev (http://127.0.0.1:3107/static/js/bundle.js:47214:20)
+    at invokeGuardedCallback (http://127.0.0.1:3107/static/js/bundle.js:47271:35)
+    at beginWork$1 (http://127.0.0.1:3107/static/js/bundle.js:67170:11)
+    at performUnitOfWork (http://127.0.0.1:3107/static/js/bundle.js:66418:16)
+    at workLoopSync (http://127.0.0.1:3107/static/js/bundle.js:66341:9)
+[  482231ms] [ERROR] The above error occurred in the <GroupLabel> component:
+
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1610:3)
+    at td
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableCell (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:844:88)
+    at tr
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableRow (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:1333:87)
+    at ChannelTableRow (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:2743:3)
+    at tbody
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableBody (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:641:87)
+    at table
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Table (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:425:87)
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at TableContainer (http://127.0.0.1:3107/static/js/vendors-node_modules_pnpm_mui_material_5_18_0__emotion_react_11_14_0__types_react_18_3_31_rea-10a80c.chunk.js:1038:87)
+    at div
+    at ScrollBar (http://127.0.0.1:3107/static/js/bundle.js:69969:5)
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Paper (http://127.0.0.1:3107/static/js/bundle.js:20949:88)
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Card (http://127.0.0.1:3107/static/js/bundle.js:13515:87)
+    at ChannelPage (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:4030:82)
+    at Suspense
+    at Outlet (http://127.0.0.1:3107/static/js/bundle.js:73566:26)
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Container (http://127.0.0.1:3107/static/js/bundle.js:26542:19)
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at AuthGuard (http://127.0.0.1:3107/static/js/bundle.js:8169:3)
+    at main
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at div
+    at http://127.0.0.1:3107/static/js/bundle.js:8971:66
+    at Box (http://127.0.0.1:3107/static/js/bundle.js:27552:72)
+    at MainLayout (http://127.0.0.1:3107/static/js/bundle.js:3515:81)
+    at ThemeRoutes (http://127.0.0.1:3107/static/js/bundle.js:4915:69)
+    at StatusProvider (http://127.0.0.1:3107/static/js/bundle.js:908:3)
+    at UserProvider (http://127.0.0.1:3107/static/js/bundle.js:1038:3)
+    at SnackbarProvider (http://127.0.0.1:3107/static/js/bundle.js:40230:24)
+    at NavigationScroll (http://127.0.0.1:3107/static/js/bundle.js:4214:3)
+    at DefaultPropsProvider (http://127.0.0.1:3107/static/js/bundle.js:26614:3)
+    at RtlProvider (http://127.0.0.1:3107/static/js/bundle.js:26784:7)
+    at ThemeProvider (http://127.0.0.1:3107/static/js/bundle.js:25429:5)
+    at ThemeProvider (http://127.0.0.1:3107/static/js/bundle.js:27078:5)
+    at ThemeProvider (http://127.0.0.1:3107/static/js/bundle.js:23889:14)
+    at StyledEngineProvider (http://127.0.0.1:3107/static/js/bundle.js:25623:5)
+    at App (http://127.0.0.1:3107/static/js/bundle.js:564:76)
+    at Router (http://127.0.0.1:3107/static/js/bundle.js:73589:15)
+    at BrowserRouter (http://127.0.0.1:3107/static/js/bundle.js:72521:5)
+    at Provider (http://127.0.0.1:3107/static/js/bundle.js:70195:3)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://127.0.0.1:3107/static/js/bundle.js:59695
+[  482231ms] TypeError: Cannot read properties of undefined (reading 'split')
+    at GroupLabel (http://127.0.0.1:3107/static/js/src_views_Channel_index_js.chunk.js:1616:20)
+    at renderWithHooks (http://127.0.0.1:3107/static/js/bundle.js:56914:22)
+    at mountIndeterminateComponent (http://127.0.0.1:3107/static/js/bundle.js:60886:17)
+    at beginWork (http://127.0.0.1:3107/static/js/bundle.js:62189:20)
+    at beginWork$1 (http://127.0.0.1:3107/static/js/bundle.js:67148:18)
+    at performUnitOfWork (http://127.0.0.1:3107/static/js/bundle.js:66418:16)
+    at workLoopSync (http://127.0.0.1:3107/static/js/bundle.js:66341:9)
+    at renderRootSync (http://127.0.0.1:3107/static/js/bundle.js:66314:11)
+    at recoverFromConcurrentError (http://127.0.0.1:3107/static/js/bundle.js:65806:24)
+    at performConcurrentWorkOnRoot (http://127.0.0.1:3107/static/js/bundle.js:65719:26)
+[  830883ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://127.0.0.1:3107/static/js/bundle.js:69207

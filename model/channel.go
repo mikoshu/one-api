@@ -18,42 +18,44 @@ const (
 )
 
 type Channel struct {
-	Id                 int     `json:"id"`
-	Type               int     `json:"type" gorm:"default:0"`
-	Key                string  `json:"key" gorm:"type:text"`
-	Status             int     `json:"status" gorm:"default:1"`
-	Name               string  `json:"name" gorm:"index"`
-	Weight             *uint   `json:"weight" gorm:"default:0"`
-	CreatedTime        int64   `json:"created_time" gorm:"bigint"`
-	TestTime           int64   `json:"test_time" gorm:"bigint"`
-	ResponseTime       int     `json:"response_time"` // in milliseconds
-	BaseURL            *string `json:"base_url" gorm:"column:base_url;default:''"`
-	Other              *string `json:"other"`   // DEPRECATED: please save config to field Config
-	Balance            float64 `json:"balance"` // in USD
-	BalanceUpdatedTime int64   `json:"balance_updated_time" gorm:"bigint"`
-	Models             string  `json:"models"`
-	Group              string  `json:"group" gorm:"type:varchar(32);default:'default'"`
-	UsedQuota          int64   `json:"used_quota" gorm:"bigint;default:0"`
+	Id                 int      `json:"id"`
+	Type               int      `json:"type" gorm:"default:0"`
+	Key                string   `json:"key" gorm:"type:text"`
+	Status             int      `json:"status" gorm:"default:1"`
+	Name               string   `json:"name" gorm:"index"`
+	Weight             *uint    `json:"weight" gorm:"default:0"`
+	CreatedTime        int64    `json:"created_time" gorm:"bigint"`
+	TestTime           int64    `json:"test_time" gorm:"bigint"`
+	ResponseTime       int      `json:"response_time"` // in milliseconds
+	BaseURL            *string  `json:"base_url" gorm:"column:base_url;default:''"`
+	Other              *string  `json:"other"`   // DEPRECATED: please save config to field Config
+	Balance            float64  `json:"balance"` // in USD
+	BalanceUpdatedTime int64    `json:"balance_updated_time" gorm:"bigint"`
+	Models             string   `json:"models"`
+	Group              string   `json:"group" gorm:"type:varchar(32);default:'default'"`
+	UsedQuota          int64    `json:"used_quota" gorm:"bigint;default:0"`
 	ModelMapping       *string  `json:"model_mapping" gorm:"type:varchar(1024);default:''"`
 	ModelRatio         *float64 `json:"model_ratio"`
 	Priority           *int64   `json:"priority" gorm:"bigint;default:0"`
 	SortOrder          int      `json:"sort_order" gorm:"default:0;index"`
 	Config             string   `json:"config"`
 	SystemPrompt       *string  `json:"system_prompt" gorm:"type:text"`
+	ProxyId            *int     `json:"proxy_id" gorm:"default:0;index"`
 }
 
 const channelDefaultOrder = "sort_order desc, id desc"
 
 type ChannelConfig struct {
-	Region            string `json:"region,omitempty"`
-	SK                string `json:"sk,omitempty"`
-	AK                string `json:"ak,omitempty"`
-	UserID            string `json:"user_id,omitempty"`
-	APIVersion        string `json:"api_version,omitempty"`
-	LibraryID         string `json:"library_id,omitempty"`
-	Plugin            string `json:"plugin,omitempty"`
-	VertexAIProjectID string `json:"vertex_ai_project_id,omitempty"`
-	VertexAIADC       string `json:"vertex_ai_adc,omitempty"`
+	VideoPrice        *float64 `json:"video_price,omitempty"` // USD per requested video second; nil disables paid relay
+	Region            string   `json:"region,omitempty"`
+	SK                string   `json:"sk,omitempty"`
+	AK                string   `json:"ak,omitempty"`
+	UserID            string   `json:"user_id,omitempty"`
+	APIVersion        string   `json:"api_version,omitempty"`
+	LibraryID         string   `json:"library_id,omitempty"`
+	Plugin            string   `json:"plugin,omitempty"`
+	VertexAIProjectID string   `json:"vertex_ai_project_id,omitempty"`
+	VertexAIADC       string   `json:"vertex_ai_adc,omitempty"`
 }
 
 func GetAllChannels(startIdx int, num int, scope string) ([]*Channel, error) {
@@ -147,6 +149,13 @@ func (channel *Channel) GetModelMapping() map[string]string {
 		return nil
 	}
 	return modelMapping
+}
+
+func (channel *Channel) GetProxyId() int {
+	if channel.ProxyId == nil {
+		return 0
+	}
+	return *channel.ProxyId
 }
 
 func (channel *Channel) Insert() error {

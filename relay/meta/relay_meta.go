@@ -3,13 +3,16 @@ package meta
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/songquanpeng/one-api/common/client"
 	"github.com/songquanpeng/one-api/common/config"
 	"github.com/songquanpeng/one-api/common/ctxkey"
+	"github.com/songquanpeng/one-api/common/logger"
 	"github.com/songquanpeng/one-api/model"
 	"github.com/songquanpeng/one-api/relay/channeltype"
 	"github.com/songquanpeng/one-api/relay/relaymode"
@@ -38,11 +41,13 @@ type Meta struct {
 	Group             string
 	ModelMapping      map[string]string
 	// BaseURL is the proxy url set in the channel config
-	BaseURL  string
-	APIKey   string
-	APIType  int
-	Config   model.ChannelConfig
-	IsStream bool
+	BaseURL    string
+	ProxyURL   string
+	HTTPClient *http.Client
+	APIKey     string
+	APIType    int
+	Config     model.ChannelConfig
+	IsStream   bool
 	// OriginModelName is the model name from the raw user request
 	OriginModelName string
 	// ActualModelName is the model name after mapping
@@ -66,6 +71,7 @@ func GetByContext(c *gin.Context) *Meta {
 		ModelMapping:       c.GetStringMapString(ctxkey.ModelMapping),
 		OriginModelName:    c.GetString(ctxkey.RequestModel),
 		BaseURL:            c.GetString(ctxkey.BaseURL),
+		ProxyURL:           c.GetString(ctxkey.ProxyURL),
 		APIKey:             strings.TrimPrefix(c.Request.Header.Get("Authorization"), "Bearer "),
 		RequestURLPath:     c.Request.URL.String(),
 		ForcedSystemPrompt: c.GetString(ctxkey.SystemPrompt),
@@ -85,5 +91,11 @@ func GetByContext(c *gin.Context) *Meta {
 		meta.BaseURL = channeltype.ChannelBaseURLs[meta.ChannelType]
 	}
 	meta.APIType = channeltype.ToAPIType(meta.ChannelType)
+	httpClient, err := client.GetHTTPClient(meta.ProxyURL)
+	if err != nil {
+		logger.SysError("failed to initialize channel proxy: " + err.Error())
+		httpClient, _ = client.GetHTTPClient("")
+	}
+	meta.HTTPClient = httpClient
 	return &meta
 }

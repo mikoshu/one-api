@@ -19,6 +19,7 @@ import (
 
 func ChatHandler(c *gin.Context, resp *http.Response) (
 	srvErr *model.ErrorWithStatusCode, usage *model.Usage) {
+	httpClient := meta.GetByContext(c).HTTPClient
 	if resp.StatusCode != http.StatusCreated {
 		payload, _ := io.ReadAll(resp.Body)
 		return openai.ErrorWrapper(
@@ -47,7 +48,7 @@ func ChatHandler(c *gin.Context, resp *http.Response) (
 			}
 
 			taskReq.Header.Set("Authorization", "Bearer "+meta.GetByContext(c).APIKey)
-			taskResp, err := http.DefaultClient.Do(taskReq)
+			taskResp, err := httpClient.Do(taskReq)
 			if err != nil {
 				return errors.Wrap(err, "get task")
 			}
@@ -115,6 +116,7 @@ const (
 
 func chatStreamHandler(c *gin.Context, streamUrl string) (responseText string, err error) {
 	// request stream endpoint
+	httpClient := meta.GetByContext(c).HTTPClient
 	streamReq, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, streamUrl, nil)
 	if err != nil {
 		return "", errors.Wrap(err, "new request to stream")
@@ -124,7 +126,7 @@ func chatStreamHandler(c *gin.Context, streamUrl string) (responseText string, e
 	streamReq.Header.Set("Accept", "text/event-stream")
 	streamReq.Header.Set("Cache-Control", "no-store")
 
-	resp, err := http.DefaultClient.Do(streamReq)
+	resp, err := httpClient.Do(streamReq)
 	if err != nil {
 		return "", errors.Wrap(err, "do request to stream")
 	}

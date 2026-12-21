@@ -8,11 +8,12 @@ import {
   IconKey,
   IconGardenCart,
   IconUser,
-  IconUserScan
+  IconUserScan,
+  IconWorld
 } from '@tabler/icons-react';
 
 // constant
-const icons = { IconDashboard, IconSitemap, IconArticle, IconCoin, IconAdjustments, IconKey, IconGardenCart, IconUser, IconUserScan };
+const icons = { IconDashboard, IconSitemap, IconArticle, IconCoin, IconAdjustments, IconKey, IconGardenCart, IconUser, IconUserScan, IconWorld };
 
 // ==============================|| DASHBOARD MENU ITEMS ||============================== //
 
@@ -35,6 +36,15 @@ const panel = {
       type: 'item',
       url: '/panel/channel',
       icon: icons.IconSitemap,
+      breadcrumbs: false,
+      isAdmin: true
+    },
+    {
+      id: 'proxy',
+      title: '代理',
+      type: 'item',
+      url: '/panel/proxy',
+      icon: icons.IconWorld,
       breadcrumbs: false,
       isAdmin: true
     },

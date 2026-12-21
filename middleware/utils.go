@@ -8,7 +8,12 @@ import (
 	"github.com/songquanpeng/one-api/common/helper"
 	"github.com/songquanpeng/one-api/common/logger"
 	"io"
+	"net/http"
+	"strconv"
 	"strings"
+
+	"github.com/songquanpeng/one-api/common/ctxkey"
+	"github.com/songquanpeng/one-api/model"
 )
 
 func abortWithMessage(c *gin.Context, statusCode int, message string) {
@@ -23,6 +28,22 @@ func abortWithMessage(c *gin.Context, statusCode int, message string) {
 }
 
 func getRequestModel(c *gin.Context) (string, error) {
+	if c.Request.Method == http.MethodGet && c.Param("video_id") != "" {
+		task, err := model.GetVideoTask(c.Param("video_id"), c.GetInt(ctxkey.Id), false)
+		if err != nil {
+			return "", fmt.Errorf("视频任务不存在或无权访问")
+		}
+		provider := "openai"
+		if strings.HasPrefix(c.Request.URL.Path, "/v1/tasks/") {
+			provider = "teleai"
+		}
+		if task.Provider != provider || task.UpstreamId == "" {
+			return "", fmt.Errorf("无效的视频任务")
+		}
+		c.Set(ctxkey.VideoTask, task)
+		c.Set(ctxkey.SpecificChannelId, strconv.Itoa(task.ChannelId))
+		return task.Model, nil
+	}
 	var modelRequest ModelRequest
 	err := common.UnmarshalBodyReusable(c, &modelRequest)
 	if err != nil {
@@ -58,6 +79,9 @@ func getRequestModel(c *gin.Context) (string, error) {
 		if modelRequest.Model == "" {
 			modelRequest.Model = "dall-e-2"
 		}
+	}
+	if c.Request.URL.Path == "/v1/videos" && modelRequest.Model == "" {
+		modelRequest.Model = "sora-2"
 	}
 	if strings.HasPrefix(c.Request.URL.Path, "/v1/audio/transcriptions") || strings.HasPrefix(c.Request.URL.Path, "/v1/audio/translations") {
 		if modelRequest.Model == "" {

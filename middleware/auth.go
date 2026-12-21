@@ -96,7 +96,11 @@ func TokenAuth() func(c *gin.Context) {
 		key = strings.TrimPrefix(key, "sk-")
 		parts := strings.Split(key, "-")
 		key = parts[0]
-		token, err := model.ValidateUserToken(key)
+		validateToken := model.ValidateUserToken
+		if c.Request.Method == http.MethodGet && c.Param("video_id") != "" {
+			validateToken = model.ValidateVideoQueryToken
+		}
+		token, err := validateToken(key)
 		if err != nil {
 			abortWithMessage(c, http.StatusUnauthorized, err.Error())
 			return
@@ -116,13 +120,15 @@ func TokenAuth() func(c *gin.Context) {
 			abortWithMessage(c, http.StatusForbidden, "用户已被封禁")
 			return
 		}
+		c.Set(ctxkey.Id, token.UserId)
 		requestModel, err := getRequestModel(c)
 		if err != nil && shouldCheckModel(c) {
 			abortWithMessage(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		c.Set(ctxkey.RequestModel, requestModel)
-		if token.Models != nil && *token.Models != "" {
+		_, isVideoTaskQuery := c.Get(ctxkey.VideoTask)
+		if token.Models != nil && *token.Models != "" && !isVideoTaskQuery {
 			c.Set(ctxkey.AvailableModels, *token.Models)
 			if requestModel != "" && !isModelInList(requestModel, *token.Models) {
 				abortWithMessage(c, http.StatusForbidden, fmt.Sprintf("该令牌无权使用模型：%s", requestModel))
@@ -133,7 +139,12 @@ func TokenAuth() func(c *gin.Context) {
 		c.Set(ctxkey.TokenId, token.Id)
 		c.Set(ctxkey.TokenName, token.Name)
 		if len(parts) > 1 {
-			if model.IsAdmin(token.UserId) {
+			_, hasVideoTask := c.Get(ctxkey.VideoTask)
+			if model.IsAdmin(token.UserId) || hasVideoTask {
+				if task, ok := c.Get(ctxkey.VideoTask); ok && parts[1] != fmt.Sprint(task.(*model.VideoTask).ChannelId) {
+					abortWithMessage(c, http.StatusForbidden, "视频任务不属于指定渠道")
+					return
+				}
 				c.Set(ctxkey.SpecificChannelId, parts[1])
 			} else {
 				abortWithMessage(c, http.StatusForbidden, "普通用户不支持指定渠道")
@@ -151,6 +162,9 @@ func TokenAuth() func(c *gin.Context) {
 }
 
 func shouldCheckModel(c *gin.Context) bool {
+	if strings.HasPrefix(c.Request.URL.Path, "/v1/videos") || strings.HasPrefix(c.Request.URL.Path, "/v1/tasks/") || c.Request.URL.Path == "/v1/services/aigc/video-generation/video-synthesis" {
+		return true
+	}
 	if strings.HasPrefix(c.Request.URL.Path, "/v1/completions") {
 		return true
 	}

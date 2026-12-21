@@ -26,6 +26,8 @@ func GetByPath(path string) int {
 		relayMode = AudioTranscription
 	} else if strings.HasPrefix(path, "/v1/audio/translations") {
 		relayMode = AudioTranslation
+	} else if path == "/v1/videos" || strings.HasPrefix(path, "/v1/videos/") || path == "/v1/services/aigc/video-generation/video-synthesis" || strings.HasPrefix(path, "/v1/tasks/") {
+		relayMode = Videos
 	} else if strings.HasPrefix(path, "/v1/oneapi/proxy") {
 		relayMode = Proxy
 	}

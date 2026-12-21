@@ -37,7 +37,8 @@ func Distribute() func(c *gin.Context) {
 				abortWithMessage(c, http.StatusBadRequest, "无效的渠道 Id")
 				return
 			}
-			if channel.Status != model.ChannelStatusEnabled {
+			_, videoQuery := c.Get(ctxkey.VideoTask)
+			if channel.Status != model.ChannelStatusEnabled && !videoQuery {
 				abortWithMessage(c, http.StatusForbidden, "该渠道已被禁用")
 				return
 			}
@@ -75,6 +76,16 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	c.Set(ctxkey.OriginalModel, modelName) // for retry
 	c.Request.Header.Set("Authorization", fmt.Sprintf("Bearer %s", channel.Key))
 	c.Set(ctxkey.BaseURL, channel.GetBaseURL())
+	proxyURL := ""
+	if proxyId := channel.GetProxyId(); proxyId > 0 {
+		proxy, err := model.GetProxyById(proxyId)
+		if err != nil {
+			logger.SysError(fmt.Sprintf("failed to load proxy #%d for channel #%d: %s", proxyId, channel.Id, err.Error()))
+		} else {
+			proxyURL = proxy.URL
+		}
+	}
+	c.Set(ctxkey.ProxyURL, proxyURL)
 	cfg, _ := channel.LoadConfig()
 	// this is for backward compatibility
 	if channel.Other != nil {

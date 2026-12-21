@@ -42,6 +42,7 @@ import (
 var errNextLoop = errors.New("next_loop")
 
 func ImageHandler(c *gin.Context, resp *http.Response) (*model.ErrorWithStatusCode, *model.Usage) {
+	httpClient := meta.GetByContext(c).HTTPClient
 	if resp.StatusCode != http.StatusCreated {
 		payload, _ := io.ReadAll(resp.Body)
 		return openai.ErrorWrapper(
@@ -70,7 +71,7 @@ func ImageHandler(c *gin.Context, resp *http.Response) (*model.ErrorWithStatusCo
 			}
 
 			taskReq.Header.Set("Authorization", "Bearer "+meta.GetByContext(c).APIKey)
-			taskResp, err := http.DefaultClient.Do(taskReq)
+			taskResp, err := httpClient.Do(taskReq)
 			if err != nil {
 				return errors.Wrap(err, "get task")
 			}
@@ -126,7 +127,7 @@ func ImageHandler(c *gin.Context, resp *http.Response) (*model.ErrorWithStatusCo
 						return errors.Wrap(err, "new request")
 					}
 
-					imgResp, err := http.DefaultClient.Do(downloadReq)
+					imgResp, err := httpClient.Do(downloadReq)
 					if err != nil {
 						return errors.Wrap(err, "download image")
 					}

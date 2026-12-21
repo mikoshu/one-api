@@ -19,7 +19,10 @@ const (
 	TokenId           = "token_id"
 	TokenName         = "token_name"
 	BaseURL           = "base_url"
+	ProxyURL          = "proxy_url"
 	AvailableModels   = "available_models"
 	KeyRequestBody    = "key_request_body"
 	SystemPrompt      = "system_prompt"
+	VideoTask         = "video_task"
+	VideoTest         = "video_test"
 )

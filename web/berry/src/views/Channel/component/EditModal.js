@@ -86,6 +86,7 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
   const [inputLabel, setInputLabel] = useState(defaultConfig.inputLabel); //
   const [inputPrompt, setInputPrompt] = useState(defaultConfig.prompt);
   const [groupOptions, setGroupOptions] = useState([]);
+  const [proxyOptions, setProxyOptions] = useState([]);
   const [modelOptions, setModelOptions] = useState([]);
   const [batchAdd, setBatchAdd] = useState(false);
   const [basicModels, setBasicModels] = useState([]);
@@ -136,6 +137,19 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
     }
   };
 
+  const fetchProxies = async () => {
+    try {
+      const res = await API.get('/api/proxy/');
+      if (res.data.success) {
+        setProxyOptions(res.data.data || []);
+      } else {
+        showError(res.data.message);
+      }
+    } catch (error) {
+      showError(error.message);
+    }
+  };
+
   const fetchModels = async () => {
     try {
       let res = await API.get(`/api/channel/models`);
@@ -173,7 +187,8 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
       const res = await API.post('/api/channel/models', {
         type: values.type,
         base_url: values.base_url,
-        key: values.key
+        key: values.key,
+        proxy_id: values.proxy_id || 0
       });
       if (!res.data.success) {
         showError(res.data.message);
@@ -295,6 +310,7 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
       }
 
       data.base_url = data.base_url ?? '';
+      data.proxy_id = data.proxy_id ?? 0;
       data.model_ratio =
         data.model_ratio === null || data.model_ratio === undefined || data.model_ratio < 0
           ? ''
@@ -310,6 +326,7 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
   useEffect(() => {
     fetchGroups().then();
     fetchModels().then();
+    fetchProxies().then();
   }, []);
 
   useEffect(() => {
@@ -383,6 +400,26 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
                 ) : (
                   <FormHelperText id="helper-tex-channel-type-label"> {inputPrompt.type} </FormHelperText>
                 )}
+              </FormControl>
+
+              <FormControl fullWidth sx={{ ...theme.typography.otherInput }}>
+                <InputLabel id="channel-proxy-label">代理</InputLabel>
+                <Select
+                  labelId="channel-proxy-label"
+                  id="channel-proxy-select"
+                  label="代理"
+                  value={values.proxy_id ?? 0}
+                  name="proxy_id"
+                  onChange={(event) => setFieldValue('proxy_id', Number(event.target.value))}
+                >
+                  <MenuItem value={0}>不使用代理</MenuItem>
+                  {proxyOptions.map((proxy) => (
+                    <MenuItem key={proxy.id} value={proxy.id}>
+                      {proxy.name}（{proxy.url}）
+                    </MenuItem>
+                  ))}
+                </Select>
+                <FormHelperText>选择后该渠道请求通过此代理发送；不使用代理时直连，并忽略 RELAY_PROXY。</FormHelperText>
               </FormControl>
 
               <FormControl fullWidth error={Boolean(touched.name && errors.name)} sx={{ ...theme.typography.otherInput }}>
@@ -639,6 +676,17 @@ const EditModal = ({ open, channelId, onCancel, onOk }) => {
                     </FormControl>
                   );
                 })}
+
+              <TextField
+                fullWidth
+                type="number"
+                label="视频价格（美元 / 秒）"
+                value={values.config?.video_price ?? ''}
+                onChange={(event) => setFieldValue('config.video_price', event.target.value === '' ? undefined : Number(event.target.value))}
+                inputProps={{ min: 0, step: 'any' }}
+                helperText="视频接口按提交时长 × 每秒价格 × 分组倍率计费，失败任务在查询时退款。0 表示免费，留空禁止用户视频中转；管理员测试不扣用户额度。"
+                sx={{ ...theme.typography.otherInput }}
+              />
 
               <FormControl fullWidth error={Boolean(touched.model_ratio && errors.model_ratio)} sx={{ ...theme.typography.otherInput }}>
                 <InputLabel htmlFor="channel-model_ratio-label">{inputLabel.model_ratio}</InputLabel>

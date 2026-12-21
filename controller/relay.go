@@ -26,6 +26,8 @@ import (
 func relayHelper(c *gin.Context, relayMode int) *model.ErrorWithStatusCode {
 	var err *model.ErrorWithStatusCode
 	switch relayMode {
+	case relaymode.Videos:
+		err = controller.RelayVideoHelper(c)
 	case relaymode.ImagesGenerations:
 		fallthrough
 	case relaymode.ImagesEdits:
@@ -105,6 +107,11 @@ func Relay(c *gin.Context) {
 }
 
 func shouldRetry(c *gin.Context, statusCode int) bool {
+	// An upstream may have accepted an asynchronous job before the connection
+	// failed. Retrying creation can generate and charge for a second video.
+	if relaymode.GetByPath(c.Request.URL.Path) == relaymode.Videos {
+		return false
+	}
 	if _, ok := c.Get(ctxkey.SpecificChannelId); ok {
 		return false
 	}

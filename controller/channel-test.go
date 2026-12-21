@@ -216,10 +216,17 @@ func TestChannel(c *gin.Context) {
 }
 
 type InteractiveChannelTestRequest struct {
-	Model  string `json:"model"`
-	Mode   string `json:"mode"`
-	Prompt string `json:"prompt"`
-	Image  string `json:"image"` // base64 or data URL, used by image edits
+	Model         string  `json:"model"`
+	Mode          string  `json:"mode"`
+	Prompt        string  `json:"prompt"`
+	Image         string  `json:"image"` // base64 or data URL, used by image edits
+	VideoProvider string  `json:"videoProvider"`
+	Seconds       float64 `json:"seconds"`
+	Size          string  `json:"size"`
+	Resolution    string  `json:"resolution"`
+	Ratio         string  `json:"ratio"`
+	FirstFrame    string  `json:"firstFrame"`
+	LastFrame     string  `json:"lastFrame"`
 }
 
 // TestChannelInteractive runs a one-off administrator test without consuming
@@ -249,6 +256,10 @@ func TestChannelInteractive(c *gin.Context) {
 	}
 	if input.Mode == "" {
 		input.Mode = "chat"
+	}
+	if input.Mode == "video_generation" {
+		testVideoChannel(c, channel, &input)
+		return
 	}
 	start := time.Now()
 	var response string

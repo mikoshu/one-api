@@ -9,6 +9,7 @@ import (
 	"github.com/songquanpeng/one-api/common/helper"
 	"github.com/songquanpeng/one-api/common/logger"
 	"github.com/songquanpeng/one-api/relay/adaptor/openai"
+	"github.com/songquanpeng/one-api/relay/meta"
 	"github.com/songquanpeng/one-api/relay/model"
 	"io"
 	"net/http"
@@ -40,7 +41,7 @@ func ImageHandler(c *gin.Context, resp *http.Response) (*model.ErrorWithStatusCo
 		return openai.ErrorWrapper(errors.New(aliTaskResponse.Message), "ali_async_task_failed", http.StatusInternalServerError), nil
 	}
 
-	aliResponse, _, err := asyncTaskWait(aliTaskResponse.Output.TaskId, apiKey)
+	aliResponse, _, err := asyncTaskWait(aliTaskResponse.Output.TaskId, apiKey, meta.GetByContext(c).HTTPClient)
 	if err != nil {
 		return openai.ErrorWrapper(err, "ali_async_task_wait_failed", http.StatusInternalServerError), nil
 	}
@@ -68,7 +69,7 @@ func ImageHandler(c *gin.Context, resp *http.Response) (*model.ErrorWithStatusCo
 	return nil, nil
 }
 
-func asyncTask(taskID string, key string) (*TaskResponse, error, []byte) {
+func asyncTask(taskID string, key string, httpClient *http.Client) (*TaskResponse, error, []byte) {
 	url := fmt.Sprintf("https://dashscope.aliyuncs.com/api/v1/tasks/%s", taskID)
 
 	var aliResponse TaskResponse
@@ -80,8 +81,7 @@ func asyncTask(taskID string, key string) (*TaskResponse, error, []byte) {
 
 	req.Header.Set("Authorization", "Bearer "+key)
 
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		logger.SysError("aliAsyncTask client.Do err: " + err.Error())
 		return &aliResponse, err, nil
@@ -100,7 +100,7 @@ func asyncTask(taskID string, key string) (*TaskResponse, error, []byte) {
 	return &response, nil, responseBody
 }
 
-func asyncTaskWait(taskID string, key string) (*TaskResponse, []byte, error) {
+func asyncTaskWait(taskID string, key string, httpClient *http.Client) (*TaskResponse, []byte, error) {
 	waitSeconds := 2
 	step := 0
 	maxStep := 20
@@ -110,7 +110,7 @@ func asyncTaskWait(taskID string, key string) (*TaskResponse, []byte, error) {
 
 	for {
 		step++
-		rsp, err, body := asyncTask(taskID, key)
+		rsp, err, body := asyncTask(taskID, key, httpClient)
 		responseBody = body
 		if err != nil {
 			return &taskResponse, responseBody, err

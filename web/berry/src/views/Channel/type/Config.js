@@ -7,6 +7,7 @@ const defaultConfig = {
     other: '',
     model_ratio: '',
     model_mapping: '',
+    proxy_id: 0,
     models: [],
     groups: ['default'],
     config: {}

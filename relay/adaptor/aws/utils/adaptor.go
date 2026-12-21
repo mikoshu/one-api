@@ -28,6 +28,7 @@ func (a *Adaptor) Init(meta *meta.Meta) {
 	a.AwsClient = bedrockruntime.New(bedrockruntime.Options{
 		Region:      meta.Config.Region,
 		Credentials: aws.NewCredentialsCache(credentials.NewStaticCredentialsProvider(meta.Config.AK, meta.Config.SK, "")),
+		HTTPClient:  meta.HTTPClient,
 	})
 }
 

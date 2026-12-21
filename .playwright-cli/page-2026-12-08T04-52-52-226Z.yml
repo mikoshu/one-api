@@ -1,0 +1,97 @@
+- generic [ref=f6e2]:
+  - generic [ref=f6e3]:
+    - banner [ref=f6e4]:
+      - generic [ref=f6e5]:
+        - generic [ref=f6e6]:
+          - link [ref=f6e277] [cursor=pointer]:
+            - /url: /
+            - img "One API" [ref=f6e278]
+          - button [ref=f6e10] [cursor=pointer]
+        - button [ref=f6e14] [cursor=pointer]
+        - button [ref=f6e19] [cursor=pointer]
+    - navigation "mailbox folders" [ref=f6e279]:
+      - generic [ref=f6e29]:
+        - list [ref=f6e30]:
+          - button [ref=f6e280] [cursor=pointer]:
+            - paragraph [ref=f6e38]: 总览
+          - button [ref=f6e281] [cursor=pointer]:
+            - heading "渠道" [level=5] [ref=f6e282]
+          - button [ref=f6e283] [cursor=pointer]:
+            - paragraph [ref=f6e53]: 令牌
+          - button [ref=f6e284] [cursor=pointer]:
+            - paragraph [ref=f6e59]: 日志
+          - button [ref=f6e285] [cursor=pointer]:
+            - paragraph [ref=f6e66]: 兑换
+          - button [ref=f6e286] [cursor=pointer]:
+            - paragraph [ref=f6e74]: 充值
+          - button [ref=f6e287] [cursor=pointer]:
+            - paragraph [ref=f6e81]: 用户
+          - button [ref=f6e288] [cursor=pointer]:
+            - paragraph [ref=f6e92]: 我的
+          - button [ref=f6e289] [cursor=pointer]:
+            - paragraph [ref=f6e100]: 设置
+        - separator [ref=f6e101]
+        - list [ref=f6e104]:
+          - listitem [ref=f6e105]:
+            - generic [ref=f6e107] [cursor=pointer]
+            - generic [ref=f6e109]:
+              - heading "test-admin" [level=6] [ref=f6e290]
+              - text: 欢迎回来
+        - generic [ref=f6e111]: 未知版本号
+    - main [ref=f6e114]:
+      - paragraph
+      - generic [ref=f6e115]:
+        - generic [ref=f6e116]:
+          - heading "渠道" [level=4] [ref=f6e291]
+          - button "新建渠道" [ref=f6e292] [cursor=pointer]
+        - generic [ref=f6e121]:
+          - generic [ref=f6e124]:
+            - textbox "搜索渠道的 ID，名称和密钥 ..." [ref=f6e293]
+            - group [aria-hidden]
+          - group "outlined small primary button group" [ref=f6e294]:
+            - button "刷新" [ref=f6e295] [cursor=pointer]
+            - button "自定义排序" [ref=f6e296] [cursor=pointer]
+            - button "测试启用渠道" [ref=f6e297] [cursor=pointer]
+            - button "删除禁用渠道" [ref=f6e298] [cursor=pointer]
+          - table [ref=f6e156]:
+            - rowgroup [ref=f6e157]:
+              - row [ref=f6e299]:
+                - columnheader [ref=f6e159]
+                - columnheader "ID" [ref=f6e300]
+                - columnheader "名称" [ref=f6e301]
+                - columnheader "分组" [ref=f6e302]
+                - columnheader "类型" [ref=f6e303]
+                - columnheader "状态" [ref=f6e304]
+                - columnheader "响应时间" [ref=f6e305]
+                - columnheader "已消耗" [ref=f6e306]
+                - columnheader "余额" [ref=f6e307]
+                - columnheader "优先级" [ref=f6e308]
+                - columnheader "操作" [ref=f6e309]
+            - rowgroup [ref=f6e170]:
+              - row [ref=f6e310]:
+                - cell "拖拽调整顺序" [ref=f6e311]
+                - cell "1" [ref=f6e313]
+                - cell "Video test channel" [ref=f6e314]
+                - cell "default" [ref=f6e315]
+                - cell "OpenAI" [ref=f6e316]
+                - cell [ref=f6e317]:
+                  - generic "已启用" [ref=f6e318] [cursor=pointer]:
+                    - checkbox [checked] [ref=f6e191]
+                - cell "未测试" [ref=f6e319]
+                - cell "0" [ref=f6e320]
+                - cell "点击更新余额" [ref=f6e321]:
+                  - generic "点击更新余额" [ref=f6e322]: $1.00
+                - cell [ref=f6e323]:
+                  - generic [ref=f6e200]:
+                    - generic [ref=f6e201]: 优先级
+                    - spinbutton "优先级" [ref=f6e324]: "0"
+                - cell [ref=f6e204]:
+                  - button [active] [ref=f6e205] [cursor=pointer]
+          - generic [ref=f6e211]:
+            - paragraph [ref=f6e212]: 1–1 of 1
+            - generic [ref=f6e213]:
+              - button "Go to previous page" [disabled]
+              - button "Go to next page" [disabled]
+  - alert [ref=f6e328]:
+    - generic [ref=f6e329]: 已置顶到首页第一位！
+    - button [ref=f6e333] [cursor=pointer]

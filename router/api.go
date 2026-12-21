@@ -79,6 +79,7 @@ func SetApiRouter(router *gin.Engine) {
 			channelRoute.GET("/test", controller.TestChannels)
 			channelRoute.GET("/test/:id", controller.TestChannel)
 			channelRoute.POST("/test/:id", controller.TestChannelInteractive)
+			channelRoute.GET("/test/:id/video/:video_id", controller.TestChannelVideo)
 			channelRoute.GET("/update_balance", controller.UpdateAllChannelsBalance)
 			channelRoute.GET("/update_balance/:id", controller.UpdateChannelBalance)
 			channelRoute.POST("/", controller.AddChannel)
@@ -86,6 +87,14 @@ func SetApiRouter(router *gin.Engine) {
 			channelRoute.PUT("/order", controller.UpdateChannelOrder)
 			channelRoute.DELETE("/disabled", controller.DeleteDisabledChannel)
 			channelRoute.DELETE("/:id", controller.DeleteChannel)
+		}
+		proxyRoute := apiRouter.Group("/proxy")
+		proxyRoute.Use(middleware.AdminAuth())
+		{
+			proxyRoute.GET("/", controller.GetAllProxies)
+			proxyRoute.POST("/", controller.AddProxy)
+			proxyRoute.PUT("/", controller.UpdateProxy)
+			proxyRoute.DELETE("/:id", controller.DeleteProxy)
 		}
 		tokenRoute := apiRouter.Group("/token")
 		tokenRoute.Use(middleware.UserAuth())
